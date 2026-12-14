@@ -28,7 +28,7 @@ function bindCardGestures(el,ready,flip,choose){
  let stroke=null,ignoreClick=false
  const feedback=document.getElementById('feedback')
  const nativeTouch='ontouchstart' in window
- const control='a,#freq,#mark'
+ const control='a,#freq,#mark,#allSources'
  function reset(){
   el.style.transition=''
   el.style.transform=''

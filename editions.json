@@ -1,0 +1,102 @@
+{
+  "ba": {
+    "name": "Башкирско-русский словарь",
+    "year": 1996,
+    "editor": "З. Г. Ураксин",
+    "vol": 0,
+    "letters": "",
+    "url": "https://kitaptar.bashkort.org/storage/books/m7zYRlhNDr6J6xPpyiiYSXJ9BIyK5H2SabZr5EqL.pdf",
+    "pages": 888,
+    "sha256": "41520edec7018282f594dbe29d0a42d925091c82a5b047d7f6e80b1e8ebebd5d"
+  },
+  "rb1": {
+    "name": "Русско-башкирский словарь",
+    "year": 2005,
+    "editor": "З. Г. Ураксин",
+    "vol": 1,
+    "letters": "А–О",
+    "url": "https://kitaptar.bashkort.org/storage/books/I4Expv7AiZfqZLwXcEBxNAUJQNuomi5TNmu6FARE.pdf",
+    "pages": 808,
+    "sha256": "2f1696b6b235baefe4e759a5894b86ceb6378d3e40a118906b514d794827aea0"
+  },
+  "rb2": {
+    "name": "Русско-башкирский словарь",
+    "year": 2005,
+    "editor": "З. Г. Ураксин",
+    "vol": 2,
+    "letters": "П–Я",
+    "url": "https://kitaptar.bashkort.org/storage/books/oSkMGhPsMvY29OizEhEAnYdHWvDgA4IJiop24Cdc.pdf",
+    "pages": 680,
+    "sha256": "db5f6e4efef8430c93491ebb7196b0888cfd0cf17f8d355db52310995669367c"
+  },
+  "b1": {
+    "name": "Словарь башкирского языка",
+    "year": 1993,
+    "editor": "",
+    "vol": 1,
+    "letters": "А–М",
+    "url": "https://kitaptar.bashkort.org/storage/books/I2OyWnvlfbqwf3umMoKWbTBlJVe1EciPvnHCLxRR.pdf",
+    "pages": 864,
+    "sha256": "c7b35b8fbb63940f0d5ff5d0729328069f0202f7153e3bbfad5c1907c50bfd08"
+  },
+  "b2": {
+    "name": "Словарь башкирского языка",
+    "year": 1993,
+    "editor": "",
+    "vol": 2,
+    "letters": "Н–Я",
+    "url": "https://kitaptar.bashkort.org/storage/books/r9YQQm3Zqmfn8O8z8LWCAJ7BdP1pWVIL81zi3CrS.pdf",
+    "pages": 816,
+    "sha256": "8ccf56ce5cf8fa0b5bbfd3a446985f4031c55ecc64da3f1cf04be22ca77d5e40"
+  },
+  "a1": {
+    "name": "Академический словарь башкирского языка",
+    "year": 2011,
+    "editor": "Ф. Г. Хисамитдинова",
+    "vol": 1,
+    "letters": "А",
+    "url": "https://kitaptar.bashkort.org/files/Башҡорт%20теленең%20академик%20һүҙлеге.pdf",
+    "pages": 432,
+    "sha256": "794ec8d335eb5d298d3c62bf68f28f96765345ecf2a082a9d25ce0c165bf1843"
+  },
+  "a2": {
+    "name": "Академический словарь башкирского языка",
+    "year": 2011,
+    "editor": "Ф. Г. Хисамитдинова",
+    "vol": 2,
+    "letters": "Б",
+    "url": "https://kitaptar.bashkort.org/storage/files/Башҡорт%20теленең%20академик%20һүҙлеге%20II%20том.pdf",
+    "pages": 568,
+    "sha256": "7c7d3de76f95d5099d320a4090b2ecbdf066a8a993c6043d5ed8f7325ed979b5"
+  },
+  "a4": {
+    "name": "Академический словарь башкирского языка",
+    "year": 2012,
+    "editor": "Ф. Г. Хисамитдинова",
+    "vol": 4,
+    "letters": "Й–К, до «колонка»",
+    "url": "https://kitaptar.bashkort.org/storage/files/Башҡорт%20теленең%20академик%20һүҙлеге%20IV%20том.pdf",
+    "pages": 533,
+    "sha256": "20711542aa4f90e7fdaee1160e28c4354e78d014b0287e9a188837e9e102b615"
+  },
+  "sm": {
+    "name": "Башкирско-русский, русско-башкирский словарь",
+    "year": 2017,
+    "editor": "Ф. Г. Хисамитдинова, А. М. Мухтарова",
+    "vol": 0,
+    "letters": "",
+    "url": "https://kitaptar.bashkort.org/storage/books/85Ti8t9ergG6pYfQtdGTQgG5BXJiZ7Qz9Jjwn7tm.pdf",
+    "pages": 240,
+    "sha256": "110178361534d613dca03debd24a40c735063c5a61e3c9b77c17a10d11c34b1c"
+  },
+  "h": {
+    "name": "Башкирско-русский словарь",
+    "year": 1958,
+    "editor": "Институт истории, языка и литературы Башкирского филиала АН СССР",
+    "vol": 0,
+    "letters": "",
+    "url": "https://kitaptar.bashkort.org/storage/files/Башҡортса-русса%20һүҙлек.pdf",
+    "pages": 803,
+    "sha256": "27b99940955015e4fd3619dea2148316990a81162e55548fb2b5eb7cff2ecb26"
+  }
+}

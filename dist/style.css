@@ -166,3 +166,12 @@ main{padding:clamp(12px,2.4svh,24px) 0 calc(82px + env(safe-area-inset-bottom))}
 }
 .openWord{container-type:inline-size}
 .openWord strong{font-size:clamp(.875rem,calc(155cqw / var(--word-length)),1.1rem);overflow-wrap:anywhere;white-space:normal}
+#refs{display:grid;justify-items:center;gap:4px;line-height:1.4;overflow-wrap:anywhere;max-width:100%}
+#refs>a{padding:7px 0;font-weight:600}
+#allSources{background:#edf4ff;padding:10px 15px;border-radius:20px;min-height:44px;color:#2354b8}
+#allSources svg{width:18px;height:18px}
+.citations{padding:0;list-style:none}
+.citations li{border-top:1px solid var(--line);padding:13px 0;font-size:.95rem}
+.citations a{display:block;font-weight:600}
+.citations small,.fine{display:block;color:#506989;margin:5px 0;font-size:.87rem}
+.citations div{font-weight:500}

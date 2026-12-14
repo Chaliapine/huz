@@ -20,13 +20,44 @@ function icon(k){return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"
 document.querySelectorAll('i').forEach(el=>el.outerHTML=icon(el.dataset.icon))
 const today=()=>new Date().toDateString()
 const db='huz-v1',dialog=document.querySelector('dialog'),card=$('card')
-let cards,lex,map,state,page='study',filter='all',busy=false,timer,toastId
+let cards,lex,library,map,state,page='study',filter='all',busy=false,timer,toastId
 const escapeText=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const link=(url,title)=>'<a target="_blank" rel="noopener" href="'+url+'">'+title+'</a>'
 const wiki=w=>link('https://ru.wiktionary.org/wiki/'+encodeURIComponent(w)+'#Башкирский','Викисловарь')
 const repo='https://github.com/Azzi-oo/bashkirian_dictionary'
 const corpus='https://github.com/common-voice/common-voice/blob/main/server/data/ba/sentence-collector.txt'
-function refs(c){return c.sources.map(k=>k==='wiki'?wiki(c.w):link(repo,k==='ru'?'Русско-башкирский словарь':'Башкирско-русский словарь')).join(' · ')}
+function refs(c){return c.sources.map(k=>k==='wiki'?wiki(c.w):link(repo,k==='ru'?'bashkort.db (ru → ba)':'bashkort.db (ba → ru)')).join(' · ')}
+const bookLabels={ba:'Башкирско-русский',rb:'Русско-башкирский',a:'Академический',b:'Толковый',sm:'Двуязычный',h:'Башкирско-русский'}
+function bookLink([key,print,pdf],short=false){
+ const b=library.books[key]
+ const title=short?bookLabels[key.replace(/\d+$/,'')]:b.name
+ const volume=b.vol?', т. '+b.vol:''
+ return link(b.url+'#page='+pdf,title+' · '+b.year+volume+', с. '+print)
+}
+function evidence([key,print,pdf,kind,gloss,form]){
+ const translation=escapeText(gloss.join(', '))
+ if(kind==='pair')return 'Совпадение в статье · '+translation
+ if(kind==='related')return 'Другая форма · '+form+' — '+translation
+ if(kind==='lemma')return 'Словарная форма · '+form
+ if(kind==='grammar')return 'Упоминание в грамматике'
+ if(kind==='text')return 'Только упоминание в тексте'
+ return 'Слово найдено · перевод не подтверждён'
+}
+function bookDetails(w){
+ const c=map.get(w),rows=library.refs[w]||[]
+ const notes=rows.map(r=>{
+  const [key,print,pdf]=r,b=library.books[key]
+  return '<li>'+bookLink(r)+'<small>'+(b.editor?b.editor+' · ':'')+(b.letters?b.letters+' · ':'')+'PDF, стр. '+pdf+'</small><div>'+evidence(r)+'</div></li>'
+ }).join('')
+ return '<h3>Сверка с книгами</h3>'+(notes?'<ul class="citations">'+notes+'</ul><p class="fine">Сверка по тексту книг автоматическая. Совпадение относится к указанным словам. У омонимов значение может отличаться. Если PDF открылся с начала, перейдите к указанной странице файла.</p>':'<p>В проверенных книгах страницу для этого слова найти не удалось. Перевод требует проверки.</p>')+
+ '<h3>Откуда взяты данные</h3><p>Перевод · '+(c?refs(c):wiki(w))+(c&&c.sources.some(k=>k!=='wiki')?'<br>Печатный первоисточник базы bashkort.db неизвестен.':'')+(c?'<br>Пояснение · учебное<br>Примеры · '+(c.cv?link(corpus,'Common Voice'):'учебные'):'')+'</p>'
+}
+function cardSources(c){
+ const best=library.refs[c.w]?.[0]
+ $('refs').innerHTML=(best?'<span>'+evidence(best)+'</span>'+bookLink(best,true):'<span>Страница в книгах не найдена</span>')+
+  '<button id="allSources">'+icon('book')+'Все источники</button>'
+ $('allSources').onclick=()=>modal(c.w,bookDetails(c.w))
+}
 function modal(title,html){
  $('modalTitle').textContent=title
  $('content').innerHTML=html
@@ -62,7 +93,9 @@ function info(){
  const c=current()
  const example=page==='study'&&c?'<p><b>'+c.w+' · '+c.score+' / 1000</b><br>Башкирская форма встретилась '+c.n+' раз.'+(c.rn?' Русский перевод учтён в расчёте.':' Для этого перевода использована только башкирская частота.')+'</p>':''
  modal('О словах и частотности',example+
- '<p>В занятиях '+cards.length+' карточек. Словарь содержит '+lex.length+' слов, включая карточки. Переводы взяты из '+link('https://kaikki.org/ruwiktionary/Башкирский/index.html','русского Викисловаря через Kaikki.org')+' и '+link(repo,'базы bashkort.db')+'. На обороте указан источник выбранного значения.</p>'+
+ '<p>В занятиях '+cards.length+' карточек. Словарь содержит '+lex.length+' слов, включая карточки. Переводы взяты из '+link('https://kaikki.org/ruwiktionary/Башкирский/index.html','русского Викисловаря через Kaikki.org')+' и '+link(repo,'базы bashkort.db')+'. Библиография базы bashkort.db не установлена.</p>'+
+ '<h3>Сверка с печатными словарями</h3><p>На обороте карточки можно открыть страницу издания. В разделе «Все источники» указаны найденные варианты перевода, другие формы слова и упоминания без подтверждения перевода. Проверка автоматическая, возможны ошибки распознавания и несовпадения значений. Пояснения и примеры отдельно по книгам не сверялись.</p>'+
+ '<p>Использованы издания 1958, 1993, 1996, 2005 и 2017 годов, а также доступные части академического словаря. Для него доступны тома 1, 2 и часть тома 4. Для однотомников указан год и страница.</p>'+
  '<h3>Как считаем баллы</h3><p>65% оценки даёт частота башкирского слова в 154 009 строках '+link(corpus,'Mozilla Common Voice')+', 35% — частота первого русского перевода в '+link('https://github.com/hermitdave/FrequencyWords/blob/master/content/2018/ru/ru_50k.txt','FrequencyWords / OpenSubtitles 2018')+'. Если подходящей русской формы нет в списке, используем только башкирские данные.</p>'+
  '<p>Для каждого языка берём логарифм числа вхождений плюс один и делим на такой же показатель самой частой формы. Итог приводим к шкале от 0 до 1000. Это приблизительная оценка разговорной частоты. Формы считаются отдельно, значения омонимов вместе.</p>'+
  '<h3>Примеры и лицензии</h3><p>Пояснения составлены для занятий. Примеры взяты из Common Voice или написаны для карточек. Не все примеры проверены на соответствие значению. Нужна вычитка носителем языка.</p><p>Статьи сокращены. Авторы Викисловаря указаны в истории каждой статьи. Данные Викисловаря и FrequencyWords и их адаптации доступны по '+link('https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0')+'.</p>')
@@ -116,7 +149,7 @@ function render(){
  $('examples').innerHTML=highlight(c)
  $('translation').innerHTML=c.t+icon('flip')
  $('original').textContent=c.w
- $('refs').innerHTML='Перевод · '+refs(c)+'<br>Примеры · '+(c.cv?link(corpus,'Common Voice'):'учебные')
+ cardSources(c)
 }
 function choose(known){
  if(!current()||busy||state.due>Date.now())return
@@ -140,7 +173,7 @@ document.onkeydown=e=>{
 }
 function detail(w){
  const c=map.get(w),saved=state.saved.includes(w),row=lex.find(x=>x[0]===w)
- modal(w,'<p>'+escapeText(c?c.t:row[1])+'</p>'+(c?'<p lang="ba">'+c.d+'</p>'+highlight(c):'')+'<p>Частотность '+(c?c.score:row[2])+' / 1000<br>'+(c?refs(c):wiki(w))+'</p><button id="saveWord" class="link">'+(saved?'Убрать из избранного':'В избранное')+'</button>'+(c&&!state.queue.includes(w)?'<button class="primary" id="return">Вернуть в занятия</button>':''))
+ modal(w,'<p>'+escapeText(c?c.t:row[1])+'</p>'+(c?'<p lang="ba">'+c.d+'</p>'+highlight(c):'')+'<p>Частотность '+(c?c.score:row[2])+' / 1000</p>'+bookDetails(w)+'<button id="saveWord" class="link">'+(saved?'Убрать из избранного':'В избранное')+'</button>'+(c&&!state.queue.includes(w)?'<button class="primary" id="return">Вернуть в занятия</button>':''))
  $('saveWord').onclick=()=>{toggle(w);dialog.close();list()}
  if($('return'))$('return').onclick=()=>{setWordStatus(state,w,'review');save();dialog.close();toast('Слово вернулось в занятия');list()}
 }
@@ -300,7 +333,7 @@ rows.onclick=e=>{
 }
 
 async function start(){
- [cards,lex]=await Promise.all(['cards','lex'].map(name=>fetch(name+'.json').then(r=>r.json())))
+ [cards,lex,library]=await Promise.all(['cards','lex','books'].map(name=>fetch(name+'.json').then(r=>r.json())))
  map=new Map(cards.map(c=>[c.w,c]))
  const included=new Set(lex.map(r=>r[0]))
  for(const c of cards)if(!included.has(c.w))lex.push([c.w,c.t,c.score])
