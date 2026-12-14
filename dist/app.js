@@ -1,5 +1,7 @@
 const $=id=>document.getElementById(id)
 const shapes={
+ browse:'<path d="M9 5h12M9 12h12M9 19h12"/><path stroke-width="3" d="M3 5h.2M3 12h.2M3 19h.2"/>',
+ locate:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>',
  cards:'<rect x="7" y="5" width="13" height="16" rx="2.5" transform="rotate(10 13 13)"/><path d="M4 17 2 6q-.2-2 2-2.5l8-1.3"/>',
  book:'<path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4Q16 3 12 6v15"/>',
  chart:'<path stroke-width="2.6" d="M5 20v-6m7 6V5m7 15V9"/>',
@@ -18,7 +20,7 @@ function icon(k){return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"
 document.querySelectorAll('i').forEach(el=>el.outerHTML=icon(el.dataset.icon))
 const today=()=>new Date().toDateString()
 const db='huz-v1',dialog=document.querySelector('dialog'),card=$('card')
-let cards,lex,map,state,page='study',filter='all',busy=false,drag,timer,toastId
+let cards,lex,map,state,page='study',filter='all',busy=false,timer,toastId
 const escapeText=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const link=(url,title)=>'<a target="_blank" rel="noopener" href="'+url+'">'+title+'</a>'
 const wiki=w=>link('https://ru.wiktionary.org/wiki/'+encodeURIComponent(w)+'#Башкирский','Викисловарь')
@@ -66,15 +68,15 @@ function info(){
  '<h3>Примеры и лицензии</h3><p>Пояснения составлены для занятий. Примеры взяты из Common Voice или написаны для карточек. Не все примеры проверены на соответствие значению. Нужна вычитка носителем языка.</p><p>Статьи сокращены. Авторы Викисловаря указаны в истории каждой статьи. Данные Викисловаря и FrequencyWords и их адаптации доступны по '+link('https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0')+'.</p>')
 }
 $('help').onclick=()=>{
- modal('Как заниматься','<p><b>Нажмите на слово</b>, чтобы увидеть перевод и источник. Ещё одно нажатие вернёт пример.</p><p><b>Влево · Знаю</b><br>Слово уйдёт из занятий. Вернуть его можно в словаре.</p><p><b>Вправо · Повторить</b><br>Карточка вернётся после пяти других. Если их меньше, она попадёт в конец очереди. Последнее слово вернётся через минуту.</p><p>Закладка сохраняет слово в избранном. Круглая кнопка между ответами отменяет последний свайп.</p><p>На компьютере используйте клавиши влево, вправо и пробел. Прогресс хранится только в этом браузере.</p><button class="link" id="more">Источники и частотность</button>')
+ modal('Как заниматься','<p><b>Нажмите на карточку</b>, чтобы увидеть перевод и источник. Ещё одно нажатие вернёт пример.</p><p>Во вкладке «Список» нажмите на слово, чтобы сделать его текущим. Пропущенные слова останутся в занятиях. «Знаю» убирает слово, «Не знаю» ставит его в число ближайших карточек. Выбор уже знакомого слова возвращает его в занятия.</p><p><b>Влево · Знаю</b><br>Слово уйдёт из занятий. Вернуть его можно в словаре.</p><p><b>Вправо · Повторить</b><br>Карточка вернётся после пяти других. Если их меньше, она попадёт в конец очереди. Последнее слово вернётся через минуту.</p><p>Закладка сохраняет слово в избранном. Круглая кнопка между ответами отменяет последний свайп.</p><p>На компьютере используйте клавиши влево, вправо и пробел. Прогресс хранится только в этом браузере.</p><button class="link" id="more">Источники и частотность</button>')
  $('more').onclick=info
 }
 function highlight(c){return escapeText(c.e).split(/(?<=[.!?])\s+/).map(line=>'<div>'+line.replace(new RegExp('(^|[^а-яёәғҡңөүһҫҙ])('+c.w+')(?=$|[^а-яёәғҡңөүһҫҙ])','giu'),'$1<b>$2</b>')+'</div>').join('')}
 function flip(){
- if(!current()||busy)return
+ if(!current()||busy||$('later').disabled)return
  const turned=card.classList.toggle('flipped')
  $('front').inert=turned;$('back').inert=!turned
- document.querySelector('.hint').innerHTML=icon('tap')+(turned?'Нажмите на перевод, чтобы вернуться':'Нажмите на слово, чтобы увидеть перевод')
+ document.querySelector('.hint').innerHTML=icon('tap')+(turned?'Нажмите на карточку, чтобы вернуться':'Нажмите на карточку, чтобы увидеть перевод')
 }
 const current=()=>map.get(state.queue[0])
 function bookmark(){
@@ -85,7 +87,7 @@ function bookmark(){
 function toggle(w){state.saved=state.saved.includes(w)?state.saved.filter(x=>x!==w):[...state.saved,w];save()}
 $('mark').onclick=()=>{toggle(current().w);bookmark();toast(state.saved.includes(current().w)?'Добавлено в избранное':'Удалено из избранного')}
 $('freq').onclick=info
-$('word').onclick=$('translation').onclick=flip
+const cancelGesture=bindCardGestures(card,()=>page==='study'&&state&&!busy&&!$('later').disabled&&!!current(),flip,choose)
 function render(){
  progress()
  clearTimeout(timer)
@@ -98,7 +100,7 @@ function render(){
  card.offsetWidth;turn.style.transition=''
  card.querySelector('.meta').hidden=!ready
  $('word').hidden=$('examples').hidden=card.querySelector('.quote').hidden=!ready
- document.querySelector('.hint').innerHTML=ready?icon('tap')+'Нажмите на слово, чтобы увидеть перевод':''
+ document.querySelector('.hint').innerHTML=ready?icon('tap')+'Нажмите на карточку, чтобы увидеть перевод':''
  if(!ready){
   $('definition').innerHTML=c?'<b>Время для паузы</b><br>Последнее слово вернётся через минуту.':'<b>Все слова пройдены!</b><br>В словаре можно вернуть слова для повторения.'
   if(c)timer=setTimeout(render,wait+30)
@@ -118,7 +120,7 @@ function render(){
 }
 function choose(known){
  if(!current()||busy||state.due>Date.now())return
- busy=true;drag=null;day()
+ busy=true;cancelGesture();day()
  advance(state,known,Date.now());save()
  card.style.transition='';card.style.transform='translateX('+(known?-130:130)+'%) rotate('+(known?-13:13)+'deg)';card.style.opacity=0
  setTimeout(()=>{
@@ -126,34 +128,11 @@ function choose(known){
   render();card.offsetWidth;card.style.transition='';card.style.transform='';card.style.opacity=1
   busy=false
   if(state.count===state.goal)toast('Цель на сегодня достигнута!')
- },matchMedia('(prefers-reduced-motion: reduce)').matches?0:245)
+ },matchMedia('(prefers-reduced-motion: reduce)').matches?0:165)
 }
 $('known').onclick=()=>choose(true)
 $('later').onclick=()=>choose(false)
 $('undo').onclick=()=>{if(!busy){undoLast(state);save();render()}}
-card.onpointerdown=e=>{
- if(!e.isPrimary||busy||e.button||e.target.closest('a,.meta')||$('later').disabled)return
- drag={x:e.clientX,y:e.clientY,id:e.pointerId,dx:0}
-}
-card.onpointermove=e=>{
- if(!drag||drag.id!==e.pointerId)return
- const dx=e.clientX-drag.x,dy=e.clientY-drag.y
- if(!drag.dx&&Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>8){drag=null;return}
- if(!drag.dx&&Math.abs(dx)<9)return
- card.setPointerCapture(e.pointerId)
- drag.dx=dx;card.style.transition='none'
- card.style.transform='translateX('+dx+'px) rotate('+dx/26+'deg)'
- $('later').style.transform=dx>35?'scale(1.05)':''
- $('known').style.transform=dx< -35?'scale(1.05)':''
-}
-card.onpointerup=card.onpointercancel=e=>{
- if(!drag||drag.id!==e.pointerId)return
- const dx=drag.dx;drag=null
- $('later').style.transform=$('known').style.transform=''
- card.style.transition=''
- if(e.type==='pointerup'&&Math.abs(dx)>card.offsetWidth*.21)choose(dx<0)
- else card.style.transform=''
-}
 document.onkeydown=e=>{
  if(dialog.open||page!=='study'||!state||e.repeat||e.target.closest('a,input'))return
  if(e.key==='ArrowLeft'||e.key==='ArrowRight')choose(e.key==='ArrowLeft')
@@ -163,7 +142,7 @@ function detail(w){
  const c=map.get(w),saved=state.saved.includes(w),row=lex.find(x=>x[0]===w)
  modal(w,'<p>'+escapeText(c?c.t:row[1])+'</p>'+(c?'<p lang="ba">'+c.d+'</p>'+highlight(c):'')+'<p>Частотность '+(c?c.score:row[2])+' / 1000<br>'+(c?refs(c):wiki(w))+'</p><button id="saveWord" class="link">'+(saved?'Убрать из избранного':'В избранное')+'</button>'+(c&&!state.queue.includes(w)?'<button class="primary" id="return">Вернуть в занятия</button>':''))
  $('saveWord').onclick=()=>{toggle(w);dialog.close();list()}
- if($('return'))$('return').onclick=()=>{state.queue.push(w);state.undo=null;state.due=0;save();dialog.close();toast('Слово вернулось в занятия');list()}
+ if($('return'))$('return').onclick=()=>{setWordStatus(state,w,'review');save();dialog.close();toast('Слово вернулось в занятия');list()}
 }
 function list(limit=50){
  const q=$('search').value.trim().toLowerCase()
@@ -192,9 +171,13 @@ function stats(){
 }
 function show(next){
  if(!state||busy)return
+ cancelGesture()
+ clearTimeout(timer)
+ document.body.classList.toggle('browsing',next==='browse')
  page=next
  document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==page)
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page))
+ if(page==='browse')openBrowser()
  if(page==='study')render()
  if(page==='stats')stats()
  if(page==='dict')list()
@@ -202,6 +185,120 @@ function show(next){
 }
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>show(b.dataset.page))
 document.onvisibilitychange=()=>{if(!document.hidden&&state){progress();if(page==='stats')stats()}}
+// Fixed-height window keeps the 3,000-word list light even on a phone.
+const viewport=$('viewport'),rows=$('rows'),position=$('position')
+let remaining,reviews,rowHeight,startRow,endRow,frame
+function updateBrowserState(){
+ remaining=new Set(state.queue)
+ reviews=new Set(state.review)
+ $('locate').disabled=!state.queue.length
+}
+function drawRow(node,index){
+ const c=cards[index],current=state.queue[0]===c.w
+ const known=!remaining.has(c.w),review=reviews.has(c.w)
+ node.className='studyRow'
+ node.dataset.index=index
+ node.setAttribute('role','listitem')
+ node.setAttribute('aria-posinset',index+1)
+ node.setAttribute('aria-setsize',cards.length)
+ node.setAttribute('aria-current',current?'true':'false')
+ const title=escapeText(c.w)
+ node.style.setProperty('--word-length',c.w.length)
+ node.innerHTML='<button data-action="open" class="openWord" aria-label="Сделать текущим слово '+title+'">'+
+  '<span class="rank">№ '+(index+1)+(current?' <b>Текущее</b>':'')+'</span>'+
+  '<strong lang="ba">'+title+'</strong><span class="meaning">'+escapeText(c.t)+'</span></button>'+
+  '<div class="answers"><button data-action="known" aria-label="Знаю слово '+title+'" aria-pressed="'+known+'">'+icon('check')+'Знаю</button>'+
+  '<button data-action="review" aria-label="Не знаю слово '+title+'" aria-pressed="'+review+'">'+icon('repeat')+'Не знаю</button></div>'
+}
+function paintRows(force=false){
+ const first=Math.max(0,Math.floor(viewport.scrollTop/rowHeight))
+ const visible=Math.ceil(viewport.clientHeight/rowHeight)
+ const last=cards.length-1
+ const atEnd=viewport.scrollTop+viewport.clientHeight>=viewport.scrollHeight-1
+ const index=atEnd?last:Math.min(first,last)
+ if(!scrubbing){
+  position.value=index+1
+  $('ordinal').textContent=(index+1)+' / '+cards.length
+ }
+ if(!force&&first>=startRow+3&&first+visible<=endRow-3)return
+ const from=Math.max(0,first-10),to=Math.min(cards.length,first+visible+11)
+ if(!force&&startRow===from&&endRow===to)return
+ startRow=from;endRow=to
+ const keep=new Map()
+ for(const node of Array.from(rows.children)){
+  const i=+node.dataset.index
+  if(i<from||i>=to)node.remove()
+  else keep.set(i,node)
+ }
+ for(let i=from;i<to;i++){
+  const existing=keep.get(i)
+  if(existing&&!force)continue
+  const node=existing||document.createElement('div')
+  drawRow(node,i)
+  if(!existing){
+   node.style.top=(i*rowHeight)+'px'
+   rows.insertBefore(node,rows.children[i-from]||null)
+  }
+ }
+}
+function seekRow(i,center=false){
+ viewport.scrollTop=i*rowHeight-(center?(viewport.clientHeight-rowHeight)/2:0)
+ paintRows()
+}
+function locate(){
+ const i=cards.findIndex(c=>c.w===state.queue[0])
+ seekRow(Math.max(0,i),true)
+}
+function openBrowser(){
+ updateBrowserState()
+ rowHeight=parseFloat(getComputedStyle(document.documentElement).fontSize)*6.25
+ rows.style.height=cards.length*rowHeight+'px'
+ position.max=cards.length
+ scrubbing=false
+ rows.replaceChildren()
+ startRow=endRow=-1
+ locate()
+}
+let scrubbing=false
+position.oninput=()=>{
+ scrubbing=true
+ $('ordinal').textContent=position.value+' / '+cards.length
+ seekRow(+position.value-1)
+}
+position.onchange=()=>{scrubbing=false}
+position.onblur=position.onpointercancel=position.onchange
+$('locate').onclick=locate
+viewport.onscroll=()=>{
+ if(!frame)frame=requestAnimationFrame(()=>{
+  frame=0
+  if(page==='browse')paintRows()
+ })
+}
+window.addEventListener('resize',()=>{if(page==='browse')paintRows(true)})
+rows.onclick=e=>{
+ const b=e.target.closest('button[data-action]')
+ if(!b)return
+ const index=Number(b.closest('.studyRow').dataset.index)
+ const w=cards[index].w,action=b.dataset.action
+ if(action==='open'){
+  focusWord(state,w,cards)
+  save()
+  show('study')
+  return
+ }
+ const wasCurrent=state.queue[0]
+ if(!setWordStatus(state,w,action))return
+ save()
+ updateBrowserState()
+ for(const node of rows.children){
+  const i=+node.dataset.index
+  if(i===index||cards[i].w===wasCurrent||cards[i].w===state.queue[0]){
+   drawRow(node,i)
+   if(e.detail===0&&i===index)node.querySelector('[data-action="'+action+'"]').focus({preventScroll:true})
+  }
+ }
+}
+
 async function start(){
  [cards,lex]=await Promise.all(['cards','lex'].map(name=>fetch(name+'.json').then(r=>r.json())))
  map=new Map(cards.map(c=>[c.w,c]))
@@ -210,6 +307,7 @@ async function start(){
  lex.sort((a,b)=>b[2]-a[2])
  try{state=JSON.parse(localStorage.getItem(db))}catch{}
  state??={deckVersion:2,queue:cards.map(c=>c.w),saved:[],day:today(),goal:10,count:0,due:0}
+ state.review??=[]
  if(state.deckVersion!==2){upgradeQueue(state,cards);save()}
  render()
 }

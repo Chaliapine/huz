@@ -3,11 +3,11 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f2f6fd"><title>Һүҙ — Башкирские слова</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="logo.svg"><link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="style.css"><script defer src="queue.js"></script><script defer src="app.js"></script></head>
+<link rel="stylesheet" href="style.css"><script defer src="queue.js"></script><script defer src="gestures.js"></script><script defer src="app.js"></script></head>
 <body>
 <header><div class="top">
 <button class="brand" data-page="study"><img src="logo.svg" width="40" height="40" alt="">Һүҙ</button>
-<nav><button data-page="study" class="active"><i data-icon="cards"></i>Карточки</button><button data-page="dict"><i data-icon="book"></i>Словарь</button><button data-page="stats"><i data-icon="chart"></i>Прогресс</button></nav>
+<nav><button data-page="study" class="active"><i data-icon="cards"></i>Карточки</button><button data-page="browse"><i data-icon="browse"></i>Список</button><button data-page="dict"><i data-icon="book"></i>Словарь</button><button data-page="stats"><i data-icon="chart"></i>Прогресс</button></nav>
 <button id="help" class="round" aria-label="Как заниматься"><i data-icon="help"></i></button>
 </div></header>
 <main>
@@ -16,6 +16,7 @@
 <div class="deck">
 <div id="card">
 <div class="meta flex"><button id="freq" aria-label="Подробнее о частотности"></button><button id="mark" aria-label="Добавить в избранное"><i data-icon="mark"></i></button></div>
+<span id="feedback" aria-hidden="true" hidden></span>
 <div class="turn">
 <div id="front" class="face"><button class="word" lang="ba" id="word" aria-label="Показать перевод"></button><p class="definition" lang="ba" id="definition"></p>
 <div class="quote" aria-hidden="true">“</div><div id="examples" lang="ba"></div></div>
@@ -25,7 +26,13 @@
 </div>
 </div>
 <div class="actions"><button id="known"><i data-icon="check"></i>Знаю</button><button id="undo" aria-label="Отменить последнее действие" class="round"><i data-icon="undo"></i></button><button id="later"><i data-icon="repeat"></i>Повторить</button></div>
-<div class="hint"><i data-icon="tap"></i>Нажмите на слово, чтобы увидеть перевод</div>
+<div class="hint"><i data-icon="tap"></i>Нажмите на карточку, чтобы увидеть перевод</div>
+</section>
+<section id="browse" hidden>
+<div class="flex browseTitle"><h1>Список</h1><button id="locate" class="link"><i data-icon="locate"></i>К текущему</button></div>
+<p class="browseHint">Нажмите на слово, чтобы продолжить с него</p>
+<div class="jump"><input id="position" type="range" min="1" value="1" step="1" aria-label="Быстрая прокрутка по номеру слова"><output id="ordinal" for="position"></output></div>
+<div id="viewport" tabindex="0" role="region" aria-label="Слова по частотности"><div id="rows" role="list"></div></div>
 </section>
 <section id="dict" hidden><h1>Словарь</h1><input type="search" id="search" placeholder="Поиск на башкирском или русском" aria-label="Поиск"><div class="tabs"><button class="active" data-filter="all">Все</button><button data-filter="deck">Карточки</button><button data-filter="saved">Избранное</button></div><p id="total" aria-live="polite"></p><div id="results"></div></section>
 <section id="stats" hidden></section>

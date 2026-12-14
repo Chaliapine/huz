@@ -1,0 +1,125 @@
+// Exercise the real event handlers with a small DOM stand-in. No browser required.
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict')
+const cards=require('./dist/cards.json')
+function boot(storage){
+ const nodes=new Map()
+ function element(name){
+  if(nodes.has(name))return nodes.get(name)
+  const classes=new Set(),handlers={}
+  const node={
+   style:{setProperty(){}},dataset:{},children:[],value:'',classList:{
+    add:k=>classes.add(k),remove:k=>classes.delete(k),
+    toggle(k,v=!classes.has(k)){if(v)classes.add(k);else classes.delete(k);return v},
+    contains:k=>classes.has(k)
+   },
+   setAttribute(k,v){this[k]=String(v)},
+   closest:selector=>selector.split(',').includes('#'+name)?node:null,
+   querySelector:element,offsetWidth:358,clientHeight:512,scrollHeight:300000,
+   set scrollTop(v){this.top=Math.max(0,Math.min(v,this.scrollHeight-this.clientHeight))},
+   get scrollTop(){return this.top||0},
+   addEventListener(type,cb){handlers[type]=cb},
+   fire(type,data){
+    const e={cancelable:true,target:this,detail:1,preventDefault(){this.prevented=true},stopImmediatePropagation(){this.stopped=true},...data}
+    handlers[type](e)
+    return e
+   },
+   setPointerCapture(){this.capture=true},hasPointerCapture(){return this.capture},
+   replaceChildren(){this.children=[]},
+   insertBefore(child,next){child.parent=this;this.children.splice(next?this.children.indexOf(next):this.children.length,0,child)},
+   remove(){this.parent.children.splice(this.parent.children.indexOf(this),1)},
+   append(){},showModal(){this.open=true},close(){this.open=false}
+  }
+  nodes.set(name,node)
+  return node
+ }
+ const ctx=vm.createContext({
+  document:{getElementById:element,querySelector:element,querySelectorAll:()=>[],body:element('body'),createElement:()=>element(Symbol())},
+  window:{ontouchstart:null,scrollTo(){},addEventListener(){}},matchMedia:()=>({matches:true}),
+  fetch:async f=>({json:()=>JSON.parse(fs.readFileSync('dist/'+f))}),
+  getComputedStyle:()=>({fontSize:'16px'}),localStorage:storage,setTimeout,clearTimeout
+ })
+ for(const f of ['queue','gestures','app'])vm.runInContext(fs.readFileSync('dist/'+f+'.js','utf8'),ctx)
+ return {el:element,run:code=>vm.runInContext(code,ctx)}
+}
+const wait=()=>new Promise(r=>setTimeout(r,15))
+async function test(){
+ const storage={getItem(){return this.data},setItem(k,data){this.data=data}}
+ const {el,run}=boot(storage)
+ await wait()
+ const card=el('card')
+ const flipped=()=>card.classList.contains('flipped')
+ const finger=(x=0,y=0,id='examples')=>({clientX:160+x,clientY:180+y,identifier:1,target:el(id)})
+ function start(id){card.fire('touchstart',{touches:[finger(0,0,id)],timeStamp:10})}
+ function move(x,y,t){return card.fire('touchmove',{touches:[finger(x,y)],timeStamp:t})}
+ function end(x,y,t){return card.fire('touchend',{changedTouches:[finger(x,y)],timeStamp:t})}
+ assert.match(el('word').innerHTML,/Менән/)
+ for(const target of ['examples','translation','card','original','definition','card','word','card']){
+  const before=flipped()
+  start(target);end(2,1,80)
+  assert.notEqual(flipped(),before)
+  assert(card.fire('click',{target:el(target)}).stopped)
+  assert.notEqual(flipped(),before)
+ }
+ start('mark');end(0,0,120)
+ assert(!card.fire('click',{target:el('mark')}).stopped)
+ assert(!flipped())
+ start();assert(!move(1,21,30).prevented);end(100,300,200)
+ assert(!flipped());assert.equal(run('state.count'),0)
+ start();move(20,1,80);end(22,0,550)
+ assert(!flipped());assert.equal(run('state.count'),0)
+ start();move(-72,0,200);card.fire('touchcancel',{})
+ assert.equal(card.style.transform,'');assert.equal(run('state.count'),0)
+ start();assert(move(-12,5,21).prevented);end(-31,11,72)
+ await wait()
+ assert.equal(run('state.count'),1)
+ assert(!run('state.queue.includes("менән")'))
+ assert(card.fire('click',{}).stopped)
+ assert(!flipped())
+ el('undo').onclick()
+ start();end(32,0,80)
+ await wait()
+ assert.equal(run('state.queue[5]'),'менән')
+ assert.equal(run('state.review[0]'),'менән')
+ el('undo').onclick()
+ start();move(33,8,340);end(62,12,900)
+ await wait()
+ assert.equal(run('state.queue[5]'),'менән')
+ el('undo').onclick()
+ const mouse={pointerType:'mouse',isPrimary:true,button:0,pointerId:3,clientX:200,clientY:121,timeStamp:12}
+ card.fire('pointerdown',mouse);card.fire('pointermove',{...mouse,clientX:182,timeStamp:32})
+ card.fire('pointerup',{...mouse,clientX:118,timeStamp:82})
+ await wait()
+ assert.equal(run('state.queue[0]'),cards[1].w)
+ run("show('browse')")
+ const rows=el('rows')
+ const row=i=>rows.children.find(c=>+c.dataset.index===i)
+ assert.equal(row(1)['aria-current'],'true')
+ function slide(n){el('position').value=n;el('position').oninput();el('position').onchange()}
+ for(const n of [230,244,238,3000,1111,1,1050]){
+  slide(n);assert(row(n-1));assert(rows.children.length<40)
+  assert(rows.children.every((r,i)=>!i||+rows.children[i-1].dataset.index+1===+r.dataset.index))
+ }
+ function action(i,action){
+  const button={dataset:{action},closest:()=>row(i)}
+  rows.onclick({detail:1,target:{closest:()=>button}})
+ }
+ action(1049,'known')
+ assert(!run('state.queue.includes(cards[1049].w)'))
+ action(1049,'review')
+ assert(run('state.review.includes(cards[1049].w)'))
+ el('locate').onclick();assert(row(1))
+ slide(1050);action(1049,'open')
+ assert.equal(run('page'),'study')
+ assert.equal(run('state.queue[0]'),cards[1049].w)
+ assert.equal(run('state.queue[1]'),cards[1050].w)
+ assert.equal(run('state.queue.length'),2999)
+ const again=boot(storage)
+ await wait()
+ again.run("show('browse')")
+ assert.equal(again.run('state.queue[0]'),cards[1049].w)
+ assert.equal(again.run('state.review[0]'),cards[1049].w)
+ assert.equal(again.run('state.queue.length'),2999)
+ assert.equal(again.run('state.count'),1)
+ console.log('Tap, touch, mouse, navigation, list rendering and reload OK')
+}
+test().catch(err=>{console.error(err);process.exitCode=1})
