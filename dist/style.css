@@ -104,3 +104,11 @@ main{padding:clamp(12px,2.4svh,24px) 0 calc(82px + env(safe-area-inset-bottom))}
 @media(max-height:760px){main{padding-top:12px}.hint{margin-top:13px}.goal{margin-bottom:12px}.deck{margin-bottom:27px}.scene{height:105px}#card{min-height:340px}.meta{margin-top:8px}.word{font-size:3rem}.definition,#examples{font-size:1rem}.quote{margin-top:9px}.actions button:not(.round){height:49px}}
 @media(max-width:360px){.actions button:not(.round){font-size:.9rem}.actions{gap:5px}.actions svg{width:18px}.hint{font-size:.77rem}.tabs button{padding:9px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#card{container-type:inline-size}
+.turn{min-width:0;grid-template-columns:minmax(0,1fr)}
+.face{min-width:0}
+#word{max-width:89%}
+#translation{font-size:clamp(1.5rem,7.7cqw,2.55rem)}
+#refs{margin-top:16px;text-wrap:balance}
+#total{font-size:.92rem;color:var(--muted);margin:14px 5px}
+@media(max-width:680px){#examples{font-size:1rem}#word svg{right:-27px;width:20px}}

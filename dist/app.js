@@ -32,7 +32,7 @@ function modal(title,html){
  dialog.scrollTop=0
 }
 $('close').onclick=()=>dialog.close()
-dialog.onclick=e=>{if(e.target===dialog&& !dialog.getBoundingClientRect().containsPoint?.(e)) {
+dialog.onclick=e=>{if(e.target===dialog) {
  const r=dialog.getBoundingClientRect()
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()
 }}
@@ -57,7 +57,13 @@ function goal(){
 }
 $('goal').onclick=goal
 function info(){
- modal('О словах и частотности','<p>Переводы взяты из '+link('https://kaikki.org/ruwiktionary/Башкирский/index.html','русского Викисловаря через Kaikki.org')+' и '+link(repo,'базы bashkort.db')+'. На обороте указан источник выбранного значения. Пояснения и примеры составлены для занятий и требуют проверки носителем языка.</p><p>Считаем точные формы слов без учёта регистра в 154 009 строках '+link(corpus,'Mozilla Common Voice')+'. Это тексты для чтения вслух. В живой речи порядок может отличаться. Омонимы считаются вместе.</p><p>Балл равен 1000 × ln(1 + число вхождений) / ln(9747) с округлением. У слова «ул» 9746 вхождений и 1000 баллов. Новые карточки идут по убыванию числа вхождений.</p><p>Словарные статьи сокращены. Авторы Викисловаря указаны в истории каждой статьи. Материалы Викисловаря и их адаптации доступны по '+link('https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0')+'.</p>')
+ const c=current()
+ const example=page==='study'&&c?'<p><b>'+c.w+' · '+c.score+' / 1000</b><br>Башкирская форма встретилась '+c.n+' раз.'+(c.rn?' Русский перевод учтён в расчёте.':' Для этого перевода использована только башкирская частота.')+'</p>':''
+ modal('О словах и частотности',example+
+ '<p>В занятиях '+cards.length+' карточек. Словарь содержит '+lex.length+' слов, включая карточки. Переводы взяты из '+link('https://kaikki.org/ruwiktionary/Башкирский/index.html','русского Викисловаря через Kaikki.org')+' и '+link(repo,'базы bashkort.db')+'. На обороте указан источник выбранного значения.</p>'+
+ '<h3>Как считаем баллы</h3><p>65% оценки даёт частота башкирского слова в 154 009 строках '+link(corpus,'Mozilla Common Voice')+', 35% — частота первого русского перевода в '+link('https://github.com/hermitdave/FrequencyWords/blob/master/content/2018/ru/ru_50k.txt','FrequencyWords / OpenSubtitles 2018')+'. Если подходящей русской формы нет в списке, используем только башкирские данные.</p>'+
+ '<p>Для каждого языка берём логарифм числа вхождений плюс один и делим на такой же показатель самой частой формы. Итог приводим к шкале от 0 до 1000. Это приблизительная оценка разговорной частоты. Формы считаются отдельно, значения омонимов вместе.</p>'+
+ '<h3>Примеры и лицензии</h3><p>Пояснения составлены для занятий. Примеры взяты из Common Voice или написаны для карточек. Не все примеры проверены на соответствие значению. Нужна вычитка носителем языка.</p><p>Статьи сокращены. Авторы Викисловаря указаны в истории каждой статьи. Данные Викисловаря и FrequencyWords и их адаптации доступны по '+link('https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0')+'.</p>')
 }
 $('help').onclick=()=>{
  modal('Как заниматься','<p><b>Нажмите на слово</b>, чтобы увидеть перевод и источник. Ещё одно нажатие вернёт пример.</p><p><b>Влево · Знаю</b><br>Слово уйдёт из занятий. Вернуть его можно в словаре.</p><p><b>Вправо · Повторить</b><br>Карточка вернётся после пяти других. Если их меньше, она попадёт в конец очереди. Последнее слово вернётся через минуту.</p><p>Закладка сохраняет слово в избранном. Круглая кнопка между ответами отменяет последний свайп.</p><p>На компьютере используйте клавиши влево, вправо и пробел. Прогресс хранится только в этом браузере.</p><button class="link" id="more">Источники и частотность</button>')
@@ -102,13 +108,13 @@ function render(){
  $('freq').title='Частотность · '+c.n+' вхождений'
  bookmark()
  $('word').innerHTML=c.w[0].toUpperCase()+c.w.slice(1)+icon('flip')
- $('word').style.fontSize=c.w.length>5?'clamp(2rem,10vw,3.8rem)':''
+ $('word').style.fontSize=c.w.length>5?'clamp(1.38rem,'+Math.min(11,110/c.w.length)+'cqw,'+Math.min(3.8,38/c.w.length)+'rem)':''
  $('word').setAttribute('aria-label',c.w+' — показать перевод')
  $('definition').textContent=c.d
  $('examples').innerHTML=highlight(c)
  $('translation').innerHTML=c.t+icon('flip')
  $('original').textContent=c.w
- $('refs').innerHTML='Источник перевода<br>'+refs(c)
+ $('refs').innerHTML='Перевод · '+refs(c)+'<br>Примеры · '+(c.cv?link(corpus,'Common Voice'):'учебные')
 }
 function choose(known){
  if(!current()||busy||state.due>Date.now())return
@@ -161,7 +167,9 @@ function detail(w){
 }
 function list(limit=50){
  const q=$('search').value.trim().toLowerCase()
- let rows=lex.filter(([w,t])=>(filter==='all'||(filter==='saved'?state.saved.includes(w):map.has(w)))&&(!q||w.includes(q)||t.toLowerCase().includes(q)||map.get(w)?.t.includes(q)))
+ const favorites=new Set(state.saved)
+ let rows=lex.filter(([w,t])=>(filter==='all'||(filter==='saved'?favorites.has(w):map.has(w)))&&(!q||w.includes(q)||t.toLowerCase().includes(q)||map.get(w)?.t.includes(q)))
+ $('total').textContent='Найдено слов · '+rows.length
  if(q)rows.sort((a,b)=>Number(b[0].startsWith(q))-Number(a[0].startsWith(q)))
  $('results').innerHTML=rows.length?'':'<p>'+(q?'Ничего не найдено':'Сохраните слово, нажав на закладку.')+'</p>'
  for(const [w,t,s] of rows.slice(0,limit)){
@@ -197,10 +205,12 @@ document.onvisibilitychange=()=>{if(!document.hidden&&state){progress();if(page=
 async function start(){
  [cards,lex]=await Promise.all(['cards','lex'].map(name=>fetch(name+'.json').then(r=>r.json())))
  map=new Map(cards.map(c=>[c.w,c]))
- for(const c of cards)if(!lex.some(r=>r[0]===c.w))lex.push([c.w,c.t,c.score])
+ const included=new Set(lex.map(r=>r[0]))
+ for(const c of cards)if(!included.has(c.w))lex.push([c.w,c.t,c.score])
  lex.sort((a,b)=>b[2]-a[2])
  try{state=JSON.parse(localStorage.getItem(db))}catch{}
- state??={queue:cards.map(c=>c.w),saved:[],day:today(),goal:10,count:0,due:0}
+ state??={deckVersion:2,queue:cards.map(c=>c.w),saved:[],day:today(),goal:10,count:0,due:0}
+ if(state.deckVersion!==2){upgradeQueue(state,cards);save()}
  render()
 }
 start().catch(()=>{$('study').innerHTML='<p>Не удалось загрузить слова. Обновите страницу.</p>'})
