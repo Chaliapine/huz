@@ -165,7 +165,7 @@ function info(){
 }
 $('help').onclick=()=>{
  if(!state)return
- modal('Как заниматься','<p><b>Слова и факты</b> можно изучать независимо. В «Фактах» выберите темы, читайте вопрос и ответ на башкирском. Коснитесь карточки для перевода и источников. В «Списке» можно открыть все факты, найти избранные и вернуть знакомый факт в занятия.</p><p><b>Нажмите на карточку</b>, чтобы увидеть перевод. Если в словарях нашлись подходящие сочетания, они появятся под словом. Страницы для каждого сочетания есть в разделе «Все источники». Ещё одно нажатие на карточку вернёт пример.</p><p>Во вкладке «Список» нажмите на слово, чтобы сделать его текущим. Пропущенные слова останутся в занятиях. «Знаю» убирает слово, «Не знаю» назначает повтор с выбранным интервалом. Выбор уже знакомого слова возвращает его в занятия.</p><p><b>Влево · Знаю</b><br>Карточка уйдёт из занятий. Вернуть слово можно в словаре, факт — в списке.</p><p><b>Вправо · Повторить</b><br>Интервал до повтора · <b>'+intervalLabel()+' или '+intervalLabel(true)+'</b>. Если других карточек меньше, карточка попадёт в конец очереди. Последняя карточка вернётся через минуту.<br><button class="link" id="helpInterval">Настроить повторы</button></p><p>Закладка сохраняет карточку в избранном. Круглая кнопка между ответами отменяет последний свайп.</p><p>На компьютере используйте клавиши влево, вправо и пробел. Прогресс хранится в этом браузере. Чтобы перенести его, откройте «Прогресс» и нажмите «Экспорт». На другом устройстве выберите «Импорт».</p><button class="link" id="more">Источники и частотность</button>')
+ modal('Как заниматься','<p><b>Слова и факты</b> можно изучать независимо. В «Фактах» выберите темы, читайте вопрос и ответ на башкирском. Коснитесь карточки для перевода и источников. В «Списке» можно открыть все факты, найти избранные и вернуть знакомый факт в занятия.</p><p><b>Нажмите на карточку</b>, чтобы увидеть перевод. Если в словарях нашлись подходящие сочетания, они появятся под словом. Страницы для каждого сочетания есть в разделе «Все источники». Ещё одно нажатие на карточку вернёт пример.</p><p>Во вкладке «Список» нажмите на слово, чтобы сделать его текущим. Пропущенные слова останутся в занятиях. «Знаю» убирает слово, «Не знаю» назначает повтор с выбранным интервалом. Выбор уже знакомого слова возвращает его в занятия.</p><p><b>Влево · Знаю</b><br>Карточка уйдёт из занятий. Вернуть слово можно в словаре, факт — в списке.</p><p><b>Вправо · Повторить</b><br>Интервал до повтора · <b>'+intervalLabel()+' или '+intervalLabel(true)+'</b>. Если других карточек меньше, карточка попадёт в конец очереди. Последняя карточка вернётся через минуту.<br><button class="link" id="helpInterval">Настроить повторы</button></p><p>Закладка сохраняет карточку в избранном. Кнопка со стрелкой между ответами возвращает на один шаг назад. Нажимайте её несколько раз, чтобы вернуться к началу сохранённой истории. Изменения очереди через список тоже можно отменить. У слов и фактов своя история.</p><p>На компьютере используйте клавиши влево, вправо и пробел. Прогресс хранится в этом браузере. Чтобы перенести его, откройте «Прогресс» и нажмите «Экспорт». На другом устройстве выберите «Импорт».</p><button class="link" id="more">Источники и частотность</button>')
  $('helpInterval').onclick=intervalSettings
  $('more').onclick=info
 }
@@ -217,6 +217,8 @@ function render(){
  $('original').lang=fact?'ru':'ba'
  $('definition').lang=ready?'ba':'ru'
  $('undo').disabled=!s.undo
+ $('undo').title=s.undo?'Отменить последнее действие · Доступно шагов '+(1+(s.history?.length||0)):'Нет действий для отмены'
+ $('undo').setAttribute('aria-label',$('undo').title)
  $('known').disabled=$('later').disabled=!ready
  const turn=card.querySelector('.turn')
  turn.style.transition='none';card.classList.remove('flipped')
@@ -264,7 +266,13 @@ function choose(known){
 }
 $('known').onclick=()=>choose(true)
 $('later').onclick=()=>choose(false)
-$('undo').onclick=()=>{if(!busy){undoLast(activeDeck());save();render()}}
+$('undo').onclick=()=>{
+ if(busy||!state||!activeDeck().undo)return
+ cancelGesture()
+ undoLast(activeDeck())
+ render()
+ save()
+}
 document.onkeydown=e=>{
  if(dialog.open||page!=='study'||!state||e.repeat||e.target.closest('a,input'))return
  if(e.key==='ArrowLeft'||e.key==='ArrowRight')choose(e.key==='ArrowLeft')
@@ -312,7 +320,8 @@ async function previewProgress(file){
  if(!file)return
  let next
  try{
-  if(file.size>2*1024*1024)throw new Error('File too large')
+  // Allow for UTF-8 exports of a full browser storage quota, including undo history.
+  if(file.size>16*1024*1024)throw new Error('File too large')
   next=importProgress(await file.text(),cards,lex)
  }catch{
   modal('Импорт не выполнен','<p>Выберите файл JSON, сохранённый через «Экспорт» в Һүҙ. Файл повреждён или не подходит к этой версии колоды. Ваш прогресс сохранён без изменений.</p>')
@@ -325,7 +334,7 @@ async function previewProgress(file){
   '<h3>На устройстве</h3>'+summary(state)+'<h3>В файле</h3>'+summary(next)+
   (!next.facts&&state.facts?'<p>В файле нет фактов. Их текущий прогресс останется на устройстве.</p>':'')+
   '<p>Занятия со словами продолжатся '+(next.queue.length?'со слова «<b lang="ba">'+escapeText(next.queue[0])+'</b>».':'с завершённой колодой.')+
-  ' Импорт заменит текущую очередь, отметки, избранное, цель и интервал повторов.</p>'+
+  ' Импорт заменит текущую очередь, историю отмен, отметки, избранное, цель и интервал повторов.</p>'+
   '<button class="link" id="keepCopy">Скачать текущий прогресс</button>'+
   '<p id="restoreError" role="alert" hidden>Браузер не смог сохранить данные. Проверьте свободное место и доступ к хранилищу.</p>'+
   '<button class="primary" id="restore">Заменить прогресс</button><button class="link" id="cancelRestore">Отмена</button>')
@@ -519,7 +528,8 @@ async function start(){
  state.review??=[]
  if(!validInterval(state.interval,cards.length-1))state.interval={...defaultInterval}
  if(state.deckVersion!==3){upgradeQueue(state,cards);save()}
- if(state.facts)state.facts=checkProgress(state,cards,lex).facts
+ // Upgrading fact ids must not replay thousands of unrelated word swipes.
+ if(state.facts)state.facts=checkProgress({...state,history:null},cards,lex).facts
  render()
 }
 start().catch(()=>{$('study').innerHTML='<p>Не удалось загрузить карточки. Обновите страницу.</p>'})

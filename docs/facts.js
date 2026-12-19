@@ -23,14 +23,16 @@ function switchDeck(active){
 function advanceFact(known){
  const s=state.facts
  const visible=id=>inTopics(id,s.topics)
- const turn={...s,interval:state.interval,queue:s.queue.filter(visible),review:s.review.filter(visible)}
- advance(turn,known,Date.now())
- const undo={...turn.undo,queue:s.queue,review:s.review}
+ const [id,...remaining]=s.queue.filter(visible)
+ if(!id)return
+ rememberTurn(s)
+ const turn={interval:state.interval,review:s.review.filter(visible),count:s.count}
+ applyAnswer(turn,id,remaining,known,Date.now())
  let index=0
- const queue=known?s.queue.filter(id=>id!==turn.undo.queue[0]):
+ const queue=known?s.queue.filter(other=>other!==id):
   s.queue.map(id=>visible(id)?turn.queue[index++]:id)
  const review=s.review.filter(id=>!visible(id)).concat(turn.review)
- Object.assign(s,{queue,review,undo,count:turn.count,due:turn.due})
+ Object.assign(s,{queue,review,count:turn.count,due:turn.due})
 }
 function selectTopics(topics){
  const s=state.facts
@@ -38,7 +40,6 @@ function selectTopics(topics){
  if(s.topics.join()!==topics.join()){
   s.topics=topics
   s.due=0
-  s.undo=null
   save()
   render()
  }
@@ -115,8 +116,8 @@ function factDetail(f){
   (known?'<button class="primary" id="returnFact">Вернуть в занятия</button>':''))
  $('saveFact').onclick=()=>{toggle(f.id,s);dialog.close();factList()}
  if(known)$('returnFact').onclick=()=>{
-  s.queue.push(f.id)
-  s.undo=null
+  rememberTurn(s)
+  s.queue=[...s.queue,f.id]
   s.due=0
   save()
   dialog.close()

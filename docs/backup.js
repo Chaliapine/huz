@@ -18,26 +18,45 @@ function checkProgress(input,cards,lex){
   // A last-card pause lasts at most one minute, even across device clocks.
   return {queue,review,count:s.count,day:s.day,due:Math.min(s.due,Date.now()+60000)}
  }
+ // Validate each prior turn against its successor, retaining only the compact
+ // patches. New facts must be available even when undoing an older session.
+ function history(s,read,extend=t=>t){
+  let previous=s.undo==null?null:read(s.undo)
+  const result={undo:previous&&extend(previous)}
+  if(s.history==null)return result
+  check(Array.isArray(s.history)&&(!s.history.length||previous))
+  result.history=[]
+  for(let i=s.history.length-1;i>=0;i--){
+   const restored=read(unpackTurn(s.history[i],previous))
+   result.history.push(packTurn(extend(restored),extend(previous)))
+   previous=restored
+  }
+  result.history.reverse()
+  return result
+ }
  check(input.deckVersion===3&&[5,10,20,30].includes(input.goal))
  check(validInterval(input.interval,cards.length-1))
  const {min,max}=input.interval
  const result={...turn(input),deckVersion:3,goal:input.goal,interval:{min,max},
-         saved:words(input.saved,dictionary),undo:input.undo==null?null:turn(input.undo)}
+         saved:words(input.saved,dictionary),...history(input,turn)}
  if(input.facts!=null){
   const f=input.facts
   check(typeof f.active==='boolean')
   const ids=new Set(words(f.ids,new Set(factById.keys())))
-  const topics=words(f.topics,new Set(Object.keys(facts.topics)))
-  const visible=id=>inTopics(id,topics)
+  const allTopics=new Set(Object.keys(facts.topics))
   const additions=facts.items.map(f=>f.id).filter(id=>!ids.has(id))
   function factTurn(t){
-   const copy=turn(t,ids,visible)
-   copy.queue.push(...additions)
-   if(copy.due&&additions.some(visible))copy.due=0
-   return copy
+   // Older backups only stored the filter on the current turn.
+   const topics=words(t.topics??f.topics,allTopics)
+   return {...turn(t,ids,id=>inTopics(id,topics)),topics}
   }
-  result.facts={...factTurn(f),ids:[...ids,...additions],active:f.active,topics,
-    saved:words(f.saved,ids),undo:f.undo==null?null:factTurn(f.undo)}
+  function extend(t){
+   if(!additions.length)return t
+   const due=additions.some(id=>inTopics(id,t.topics))?0:t.due
+   return {...t,queue:t.queue.concat(additions),due}
+  }
+  result.facts={...extend(factTurn(f)),ids:[...ids,...additions],active:f.active,
+    saved:words(f.saved,ids),...history(f,factTurn,extend)}
  }
  return result
 }

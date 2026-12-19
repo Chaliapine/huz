@@ -116,7 +116,10 @@ assert.equal(deck.review.filter(w=>w===second).length,1)
 assert(deck.queue.indexOf(second)>=20&&deck.queue.indexOf(second)<=50)
 setWordStatus(deck,second,'known')
 assert(!deck.review.includes(second))
-assert(!deck.undo)
+assert(deck.undo)
+undoLast(deck)
+assert(deck.review.includes(second))
+setWordStatus(deck,second,'known')
 setWordStatus(deck,second,'review')
 assert(deck.queue.indexOf(second)>=20&&deck.queue.indexOf(second)<=50)
 assert.equal(new Set(deck.queue).size,cards.length)
@@ -260,3 +263,49 @@ for(const [i,f] of facts.items.entries()){
  }
 }
 console.log(facts.items.length,'facts with sources OK')
+
+// A whole pass fits in browser storage, including the final empty queue.
+// Restore from serialized data to rule out reliance on object identity.
+const fullPass={queue:queue.slice(),review:[],count:0,day:'today',due:0}
+for(let i=0;i<queue.length;i++)advance(fullPass,true,0)
+const storedPass=JSON.stringify(fullPass)
+assert(storedPass.length<250000)
+const rewind=JSON.parse(storedPass)
+for(let i=queue.length-1;i>=0;i--){
+ assert(rewind.undo)
+ undoLast(rewind)
+ assert.equal(rewind.queue[0],queue[i])
+ assert.equal(rewind.count,i)
+}
+assert(!rewind.undo)
+assert.deepEqual(rewind.queue,queue)
+undoLast(rewind)
+assert.equal(rewind.count,0)
+
+// Repeated ids, colliding review slots, list edits and day changes all
+// restore the exact states (without re-running the random scheduler).
+const mixed={queue:queue.slice(0,95),review:[],count:0,day:'day1',due:0,interval:{min:2,max:6}}
+const view=({queue,review,count,day,due})=>JSON.stringify([queue,review,count,day,due])
+const expected=[]
+for(let i=0;i<130;i++){
+ if(i===30){mixed.day='day2';mixed.count=0}
+ expected.push(view(mixed))
+ if(i===40)focusWord(mixed,queue[57],cards)
+ else if(i===46)assert(setWordStatus(mixed,queue[200],'review',()=>0))
+ else if(i===60)assert(setWordStatus(mixed,mixed.queue[5],'known'))
+ else advance(mixed,i%4===0,0,()=>i%2?.99:0)
+}
+while(expected.length){
+ undoLast(mixed)
+ assert.equal(view(mixed),expected.pop())
+}
+assert(!mixed.undo)
+const pause={queue:['one'],review:[],day:'today',due:0,count:0}
+advance(pause,false,10)
+advance(pause,true,70000)
+undoLast(pause)
+assert.equal(pause.due,60010)
+undoLast(pause)
+assert.deepEqual(pause.review,[])
+assert.equal(pause.due,0)
+console.log('Full-deck rewind, list edits, midnight and last-card pause OK')

@@ -44,14 +44,82 @@ function arrangeQueue(s,order,{repeat,focus,random=Math.random}={}){
 
 function scheduleRepeat(s,word,random){
  const order=s.queue.includes(word)?s.queue:[...s.queue,word]
- s.review.push(word)
+ s.review=[...s.review,word]
  s.queue=arrangeQueue(s,order,{repeat:word,random})
+}
+
+// Only the most recent turn is a snapshot (also the format of older saves).
+// For earlier turns, keep runs of ids from the next turn plus any removed
+// cards. E.g. undoing "known" needs just [id, 0, remainingLength]. Replaying
+// random draws would lose the exact positions of already scheduled reviews.
+function reverseRuns(before,after){
+ if(before.length===after.length&&before.every((id,i)=>id===after[i]))return null
+ if(before.length===after.length+1&&after.every((id,i)=>id===before[i+1]))
+  return after.length?[before[0],0,after.length]:[before[0]]
+ const index=new Map(after.map((v,k)=>[v,k]))
+ const runs=[]
+ for(let i=0;i<before.length;){
+  const start=index.get(before[i])
+  if(start==null){runs.push(before[i++]);continue}
+  let length=1
+  while(i+length<before.length&&before[i+length]===after[start+length])length++
+  runs.push(start,length)
+  i+=length
+ }
+ return runs
+}
+function unpackRuns(runs,after){
+ if(runs===null)return after.slice()
+ if(!Array.isArray(runs))throw Error('Invalid undo history')
+ const before=[]
+ let copied=0
+ for(let i=0;i<runs.length;i++){
+  const start=runs[i]
+  if(typeof start==='string'){before.push(start);continue}
+  const length=runs[++i]
+  if(!Number.isInteger(start)||start<0||!Number.isInteger(length)||length<1||
+     start+length>after.length||copied+length>after.length)throw Error('Invalid undo range')
+  copied+=length
+  for(let j=0;j<length;j++)before.push(after[start+j])
+ }
+ return before
+}
+function packTurn(before,after){
+ return [reverseRuns(before.queue,after.queue),reverseRuns(before.review||[],after.review||[]),
+  before.count,before.day===after.day?null:before.day,before.due,before.topics??null]
+}
+function unpackTurn(entry,after){
+ if(!Array.isArray(entry)||entry.length!==6)throw Error('Invalid undo entry')
+ const [queue,review,count,day,due,topics]=entry
+ const turn={queue:unpackRuns(queue,after.queue),review:unpackRuns(review,after.review),
+  count,day:day??after.day,due}
+ if(topics!=null)turn.topics=topics
+ return turn
+}
+function rememberTurn(s){
+ const turn={queue:s.queue,review:s.review||[],day:s.day,count:s.count,due:s.due}
+ if(s.topics)turn.topics=s.topics
+ if(s.undo){
+  s.history??=[]
+  s.history.push(packTurn(s.undo,turn))
+ }
+ s.undo=turn
+}
+function undoLast(s){
+ if(!s.undo)return
+ const turn=s.undo
+ const undo=s.history?.length?unpackTurn(s.history.at(-1),turn):null
+ s.history?.pop()
+ Object.assign(s,turn,{undo})
 }
 
 function advance(state,known,now,random){
  const [word,...queue]=state.queue
  if(!word)return
- state.undo={queue:state.queue,day:state.day,count:state.count,due:state.due,review:state.review||[]}
+ rememberTurn(state)
+ applyAnswer(state,word,queue,known,now,random)
+}
+function applyAnswer(state,word,queue,known,now,random){
  state.review=(state.review||[]).filter(w=>w!==word)
  state.due=0
  state.queue=queue
@@ -60,9 +128,6 @@ function advance(state,known,now,random){
    if(!queue.length)state.due=now+60000
  }
  state.count++
-}
-function undoLast(s){
- if(s.undo)Object.assign(s,s.undo,{undo:null})
 }
 
 // V1 stored only words that were still in play. Missing original cards are known.
@@ -107,7 +172,7 @@ function setWordStatus(s,word,status,random){
  const known=status==='known'
  const active=s.queue.includes(word)
  if(known&&!active||!known&&s.review.includes(word))return false
- s.undo=null
+ rememberTurn(s)
  if(known){
   s.review=s.review.filter(w=>w!==word)
   s.queue=arrangeQueue(s,s.queue.filter(w=>w!==word))
@@ -121,12 +186,12 @@ function focusWord(s,word,cards){
  if(s.queue[0]===word&&!s.due)return
  const index=cards.findIndex(c=>c.w===word)
  if(index<0)return
+ rememberTurn(s)
  // Start a new pass from the selected rank. Wrap around without losing skipped words.
  const active=new Set(s.queue)
- if(!active.has(word))s.review.push(word)
+ if(!active.has(word))s.review=[...s.review,word]
  active.add(word)
  const order=cards.slice(index).concat(cards.slice(0,index)).filter(c=>active.has(c.w)).map(c=>c.w)
  s.queue=arrangeQueue(s,order,{focus:word})
  s.due=0
- s.undo=null
 }

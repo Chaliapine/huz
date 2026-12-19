@@ -231,7 +231,7 @@ async function test(){
   assert.throws(()=>dest.run('importProgress('+JSON.stringify(JSON.stringify(b))+',cards,lex)'))
  }
  const open=async f=>dest.run('previewProgress')(f)
- for(const f of [{text:async()=>'{bad'},{...file,size:3000000}]){
+ for(const f of [{text:async()=>'{bad'},{...file,size:17*1024*1024}]){
   await open(f)
   assert.equal(dest.el('modalTitle').textContent,'Импорт не выполнен')
   dest.el('close').onclick()
@@ -335,6 +335,81 @@ async function test(){
  resumed.el('restore').onclick()
  assert.equal(resumed.run('JSON.stringify(state.facts)'),before)
  console.log('Facts, topic filters, gestures, independent progress, import and short decks OK')
+ // Reopen two independent decks, then undo several actions via the actual button.
+ const historyStore={getItem(){return this.data},setItem(k,data){this.data=data}}
+ const practice=boot(historyStore)
+ await wait()
+ const record=p=>p.run('JSON.stringify([activeDeck().queue,activeDeck().review,activeDeck().topics,activeDeck().count,activeDeck().due])')
+ const turns=[],stories=[]
+ const answer=async(list,action)=>{
+  list.push(record(practice))
+  practice.el(action).onclick()
+  await wait()
+ }
+ for(const action of ['known','later','known','later','known'])await answer(turns,action)
+ practice.el('factsTab').onclick()
+ await answer(stories,'later')
+ practice.run("selectTopics(['language','history'])")
+ await answer(stories,'known')
+ await answer(stories,'later')
+ practice.run("selectTopics(['music'])")
+ await answer(stories,'later')
+ practice.el('mark').onclick()
+ const both=practice.run('exportProgress(state,cards,lex)')
+ const parsed=JSON.parse(both)
+ for(const change of [
+  b=>b.history[0][0]=[0,99999999],
+  b=>b.history[0][0]=['unknown word'],
+  b=>b.history[0][1]=[cards[0].w,cards[0].w],
+  b=>b.history[0][2]=-1,
+  b=>b.facts.history[0][5]=['bogus'],
+  b=>b.facts.history[0][0]=[{}]
+ ]){
+  const corrupt=JSON.parse(both)
+  change(corrupt.progress)
+  assert.throws(()=>restore(corrupt))
+ }
+ const rewindBoth=p=>{
+  for(const list of [stories,turns]){
+   for(const expected of list.slice().reverse()){
+    assert(!p.el('undo').disabled)
+    p.el('undo').onclick()
+    assert.equal(record(p),expected)
+   }
+   assert(p.el('undo').disabled)
+   if(list===stories){
+    assert.equal(p.run('state.facts.saved.length'),1)
+    p.el('wordsTab').onclick()
+   }
+  }
+ }
+ const reopened=boot(historyStore)
+ await wait()
+ rewindBoth(reopened)
+ reopened.run("show('stats')")
+ await reopened.run('previewProgress')({size:both.length,text:async()=>both})
+ reopened.el('restore').onclick()
+ reopened.run("show('study')")
+ rewindBoth(reopened)
+ // An older backup contains just the most recent snapshot. Prepend that
+ // turn to new practice, and ensure a different choice replaces the old one.
+ delete parsed.progress.history
+ delete parsed.progress.facts.history
+ delete parsed.progress.facts.undo.topics
+ const legacy=restore(parsed)
+ assert.equal(legacy.facts.undo.topics.join(),'music')
+ const prior=legacy.undo.queue[0]
+ const previousWord=legacy.queue[0]
+ const step=reopened.run('advance'),back=reopened.run('undoLast')
+ step(legacy,true,Date.now())
+ back(legacy)
+ assert.equal(legacy.queue[0],previousWord)
+ step(legacy,false,Date.now())
+ back(legacy)
+ back(legacy)
+ assert.equal(legacy.queue[0],prior)
+ assert(!legacy.undo)
+ console.log('Per-deck undo through reload, filters, backup, branching and legacy saves OK')
  console.log('Backup, reload, validation, cancel, storage failure and undo OK')
  console.log('Tap, touch, mouse, navigation, list rendering and reload OK')
 }
