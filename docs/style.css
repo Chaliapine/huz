@@ -272,7 +272,7 @@ main{padding:clamp(12px,2.4svh,24px) 0 calc(82px + env(safe-area-inset-bottom))}
 @media(min-width:681px){.factTheme nav .active,.factTheme nav button:hover{background:#e2f2eb;color:var(--blue)}}
 .factTheme .deck:before,.factTheme .deck:after{border-color:#cddfd6;box-shadow:0 6px 12px #1642330b}
 .factTheme .deck:before{background:#f9fff9}
-.factTheme #card{background:#fffefa;box-shadow:0 10px 32px #16493417,0 1px 5px #25493410}
+.factTheme #card{box-shadow:0 10px 32px #16493417,0 1px 5px #25493410}
 .factTheme #known{background:#d8f1e8;border-color:#a6ddca;color:#076653}
 .factTheme #later,.factTheme #feedback.right{background:#007b69;box-shadow:0 6px 12px #07755f24}
 .factTheme #feedback.left{background:#215544}
@@ -325,7 +325,7 @@ main{padding:clamp(12px,2.4svh,24px) 0 calc(82px + env(safe-area-inset-bottom))}
 .factCard p strong,.reading strong{color:#007361;font-weight:700}
 .factCard #front:after{
  content:"";flex:1 0 54px;max-height:34cqw;width:100cqw;
- background:linear-gradient(#fffefa,transparent 16px),url(steppe.svg) center 60% / 100% max(100%,24cqw) no-repeat;
+ background:linear-gradient(white,transparent 16px),url(steppe.svg) center 60% / 100% max(100%,24cqw) no-repeat;
  margin-top:6px
 }
 .factCard .face:before{content:"";flex:1 0 0;max-height:3cqw;margin-top:auto}
