@@ -12,6 +12,7 @@ cards = {c['w']: c['t'] for c in json.loads((root/'dist/cards.json').read_text()
 lex = {w: t for w,t,n in json.loads((root/'dist/lex.json').read_text())}
 words = {**lex, **cards}
 readings = json.loads((root/'readings.json').read_text())
+manual_pages = json.loads((root/'print_glosses.json').read_text())
 ranges = dict(h=(17,728),ba=(18,871), rb1=(13,807), rb2=(9,678), b1=(20,862), b2=(6,813),
               a1=(110,411), a2=(54,537), a4=(51,533), sm=(6,240))
 trans = str.maketrans('єљўїџћѓњќЄЉЎЇЏЋЃЊЌ','әҡүөҙһғңҫӘҠҮӨҘҺҒҢҪ','†јЈ')
@@ -24,6 +25,7 @@ lower = re.compile('^('+token+r')(?=[ ,.:;(]|$)')
 academic = re.compile('^('+token.upper()+r')(?: [IVХ1]+)?\s*\([РP][. :]*([^;)]{1,110})')
 ru = lambda s: s.lower().replace('ё','е')
 def printed(k,p):
+    if k=='edvis': return p-2
     if k=='h': return p+1
     if k=='ba': return p-17-2*(p>82)-2*(p>542)
     if k in ('sm','b1','b2'): return p-1
@@ -85,6 +87,10 @@ direct=collections.defaultdict(list)
 reverse=collections.defaultdict(list)
 usage=collections.defaultdict(dict)
 for k in books:
+    if k=='edvis':
+        # Selected articles transcribed from scans, including words split by OCR.
+        assert hashlib.sha256((files/'edvis.pdf').read_bytes()).hexdigest()==books[k]['sha256']
+        continue
     seq=[]
     for p,lines in extract(k):
         for i,line in enumerate(lines):
@@ -143,6 +149,9 @@ def scan(w,t):
                 head=re.sub(r'\([^)]*\)',' ',lead.split(';')[0].split('♦')[0][:165])
                 if re.search(r'(?<![\w-])'+form+r'(?![\w-]|\.)',head):
                     add(k,p,'pair' if form==w else 'related',x,form,s)
+    for k,p,glosses in manual_pages.get(w,[]):
+        for x in glosses:
+            if x in meanings: add(k,p,'pair',x,w,w)
     if w in readings:
         k,p,form,glosses=readings[w]
         if not glosses: add(k,p,'grammar','',w,w)

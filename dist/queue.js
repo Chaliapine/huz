@@ -18,7 +18,28 @@ function undoLast(s){
 
 // V1 stored only words that were still in play. Missing original cards are known.
 function upgradeQueue(state,cards){
- if(state.deckVersion===2)return
+ if(state.deckVersion===3)return
+ // V2 already has all the other words. Preserve the current queue, including
+ // scheduled repeats, and insert new material after the first six cards.
+ if(state.deckVersion===2){
+   const additions=cards.filter(c=>c.w==='бая'||c.w==='ара-тирә').map(c=>c.w)
+   const rank=new Map(cards.map((c,i)=>[c.w,i]))
+   for(const turn of [state,state.undo]){
+     if(!turn)continue
+     turn.queue=turn.queue.slice()
+     for(const w of additions){
+       if(turn.queue.includes(w))continue
+       const next=turn.queue.findIndex((other,i)=>i>=6&&rank.get(other)>rank.get(w))
+       turn.queue.splice(next<0?turn.queue.length:next,0,w)
+     }
+     if(turn.due&&turn.queue.length>1){
+       turn.queue.push(turn.queue.shift())
+       turn.due=0
+     }
+   }
+   state.deckVersion=3
+   return
+ }
  const original=new Set(cards.filter(c=>c.legacy).map(c=>c.w))
  function upgrade(turn){
    const remaining=new Set(turn.queue)
@@ -29,7 +50,7 @@ function upgradeQueue(state,cards){
  }
  upgrade(state)
  if(state.undo)upgrade(state.undo)
- state.deckVersion=2
+ state.deckVersion=3
 }
 
 // A list edit changes mastery, not today's number of practice attempts.

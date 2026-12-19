@@ -46,8 +46,6 @@ main{width:min(514px,calc(100% - 32px));margin:auto;padding:clamp(24px,5vh,64px)
 .word{font-size:clamp(3.2rem,8.6svh,5rem);line-height:1.12;letter-spacing:-.04em;font-weight:750;position:relative;max-width:95%;overflow-wrap:anywhere;display:block}
 .word svg{position:absolute;right:-34px;top:50%;transform:translateY(-42%);color:#7096dc;width:23px;height:23px}
 .definition,#examples,#original{font-size:1.2rem;line-height:1.48;color:var(--text);margin:14px auto 0;max-width:395px;text-wrap:balance}
-.quote{display:flex;align-items:center;justify-content:center;color:#8fb4ff;font:bold 46px/1 Georgia;gap:15px;height:26px;margin:17px 0 2px;padding-top:16px}
-.quote:before,.quote:after{content:"";height:1px;width:62px;background:#dbe5f6;margin-top:-17px}
 #examples{font-size:1.15rem;line-height:1.58;margin-top:8px}
 #examples b{color:var(--blue)}
 #translation{font-size:2.55rem;max-width:84%;text-wrap:balance}
@@ -95,13 +93,12 @@ main{padding:clamp(12px,2.4svh,24px) 0 calc(82px + env(safe-area-inset-bottom))}
 .word{font-size:clamp(2.4rem,14vw,4rem)}
 #translation{font-size:2rem}
 .definition,#examples{font-size:1.05rem;line-height:1.45;margin-top:10px}
-.quote{margin:10px auto 0;height:20px}
 .actions{gap:9px}.actions button:not(.round){height:54px;font-size:1rem;border-radius:16px;gap:6px}
 #undo{height:44px;width:44px}
 .hint{font-size:.8rem;margin-top:16px}
 .deck{margin-bottom:30px}
 }
-@media(max-height:760px){main{padding-top:12px}.hint{margin-top:13px}.goal{margin-bottom:12px}.deck{margin-bottom:27px}.scene{height:105px}#card{min-height:340px}.meta{margin-top:8px}.word{font-size:3rem}.definition,#examples{font-size:1rem}.quote{margin-top:9px}.actions button:not(.round){height:49px}}
+@media(max-height:760px){main{padding-top:12px}.hint{margin-top:13px}.goal{margin-bottom:12px}.deck{margin-bottom:27px}.scene{height:105px}#card{min-height:340px}.meta{margin-top:8px}.word{font-size:3rem}.definition,#examples{font-size:1rem}.actions button:not(.round){height:49px}}
 @media(max-width:360px){.actions button:not(.round){font-size:.9rem}.actions{gap:5px}.actions svg{width:18px}.hint{font-size:.77rem}.tabs button{padding:9px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #card{container-type:inline-size}
@@ -175,3 +172,20 @@ main{padding:clamp(12px,2.4svh,24px) 0 calc(82px + env(safe-area-inset-bottom))}
 .citations a{display:block;font-weight:600}
 .citations small,.fine{display:block;color:#506989;margin:5px 0;font-size:.87rem}
 .citations div{font-weight:500}
+
+.caption{display:flex;align-items:center;justify-content:center;gap:12px;font-size:.81rem;line-height:1.35;font-weight:650;letter-spacing:.025em;color:#526b90;margin:15px auto 4px}
+.caption:after,.caption:before{content:"";width:38px;height:1px;background:#dbe5f6}
+#definition,#examples{margin-top:0;text-wrap:pretty;overflow-wrap:anywhere}
+.lesson b{color:var(--blue)}
+.lesson .caption{justify-content:flex-start}
+.lesson .caption:before{display:none}
+@media(max-width:680px){
+ .caption{margin-top:11px;font-size:.78rem}
+ .scene{height:clamp(72px,11svh,112px)}
+ #front{padding:2px 5% 8px}
+}
+@media(max-width:680px) and (max-height:740px){
+ .caption{margin-top:8px}
+ .scene{height:60px}
+ #definition,#examples{line-height:1.38}
+}

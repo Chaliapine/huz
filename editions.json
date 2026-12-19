@@ -98,5 +98,15 @@
     "url": "https://kitaptar.bashkort.org/storage/files/Башҡортса-русса%20һүҙлек.pdf",
     "pages": 803,
     "sha256": "27b99940955015e4fd3619dea2148316990a81162e55548fb2b5eb7cff2ecb26"
+  },
+  "edvis": {
+    "name": "Русско-башкирский, башкирско-русский словарь",
+    "year": 2014,
+    "editor": "Ф. Г. Хисамитдинова, Р. Т. Муратова",
+    "vol": 0,
+    "letters": "",
+    "url": "https://kitap.bashkort.org/storage/files/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%BE-%D0%B1%D0%B0%D1%88%D0%BA%D0%B8%D1%80%D1%81%D0%BA%D0%B8%D0%B9%2C%20%D0%B1%D0%B0%D1%88%D0%BA%D0%B8%D1%80%D1%81%D0%BA%D0%BE-%D1%80%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9%20%D1%81%D0%BB%D0%BE%D0%B2%D0%B0%D1%80%D1%8C.pdf",
+    "pages": 195,
+    "sha256": "135c6308f488ab335db46353ffe8e4ef3edc0ae3f263ec7723d1df07dda7bf09"
   }
 }

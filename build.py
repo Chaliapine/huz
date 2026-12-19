@@ -2,7 +2,10 @@
 from pathlib import Path
 import json,re,sqlite3,sys,collections,math
 base=Path(sys.argv[1])
-counts=collections.Counter(re.findall('[а-яёәғҡңөүһҫҙ]+',(base/'corpus').read_text().lower()))
+text=(base/'corpus').read_text().lower()
+counts=collections.Counter(re.findall('[а-яёәғҡңөүһҫҙ]+',text))
+compounds=collections.Counter(re.findall(r'\b[а-яёәғҡңөүһҫҙ]+(?:-[а-яёәғҡңөүһҫҙ]+)+\b',text))
+printed=json.loads(Path('print_glosses.json').read_text())
 ru=collections.defaultdict(list)
 for l in open(base/'ru.jsonl'):
  x=json.loads(l)
@@ -35,23 +38,32 @@ cards=[]
 corpus=set((base/'corpus').read_text().splitlines())
 for source in ['lessons.txt','expansion.txt']:
  for l in open(source):
-  w,t,d,e=l.strip().split('|')
+  w,t,d,e,*form=l.strip().split('|')
+  assert len(form)<=1
+  focus=form[0] if form else w
   sources=[]
   if match(t,ru[w]):sources.append('wiki')
   if match(t,ba[w]):sources.append('ba')
   if all((w,r) in rev for r in re.split(', |/',t)):sources.append('ru')
+  equivalents={x for _,_,glosses in printed.get(w,[]) for x in glosses}
+  if not sources and all(x in equivalents for x in t.split(', ')): sources.append('print')
   assert sources,(w,t,ru[w],ba[w])
-  sentences=re.split(r'(?<=[.!?])\s+',e)
-  assert len(set(sentences))==len(sentences)==2 and re.search(r'\b'+w+r'\b',e.lower()),(w,e)
+  for part in (d,e):
+   sentences=re.split(r'(?<=[.!?])\s+',part)
+   assert len(set(sentences))==len(sentences)==2 and all(s[-1] in '.?!' and s[0].isupper() for s in sentences),(w,part)
+  assert re.fullmatch(r'[а-яёәғҡңөүһҫҙ-]+',focus)
+  assert re.search(r'(?<![\w-])'+re.escape(focus)+r'(?![\w-])',e.lower()),(w,e)
+  if '-' in w:counts[w]=compounds[w]
   rank,rn=ranking(w,t)
   cards.append(dict(w=w,t=t,d=d,e=e,sources=sources,n=counts[w],rn=rn,rank=rank,
                     legacy=source=='lessons.txt',cv=all(s in corpus for s in sentences)))
+  if form: cards[-1]['focus']=focus
 cards.sort(key=lambda c:(-c['rank'],-c['n']))
 peak=cards[0]['rank']
 def rate(rank):return min(1000,round(1000*rank/peak))
 for c in cards:c['score']=rate(c.pop('rank'))
 index={c['w']:c for c in cards}
-assert len(index)==len(cards)==3000
+assert len(index)==len(cards)==3002
 print(len(cards),sum('wiki' in x['sources'] for x in cards),sum(len(x['sources'])>1 for x in cards),sum(bool(x['rn']) for x in cards),sum(x['cv'] for x in cards),peak)
 lex=[]
 for w,glosses in ru.items():

@@ -26,8 +26,14 @@ const link=(url,title)=>'<a target="_blank" rel="noopener" href="'+url+'">'+titl
 const wiki=w=>link('https://ru.wiktionary.org/wiki/'+encodeURIComponent(w)+'#Башкирский','Викисловарь')
 const repo='https://github.com/Azzi-oo/bashkirian_dictionary'
 const corpus='https://github.com/common-voice/common-voice/blob/main/server/data/ba/sentence-collector.txt'
-function refs(c){return c.sources.map(k=>k==='wiki'?wiki(c.w):link(repo,k==='ru'?'bashkort.db (ru → ba)':'bashkort.db (ba → ru)')).join(' · ')}
-const bookLabels={ba:'Башкирско-русский',rb:'Русско-башкирский',a:'Академический',b:'Толковый',sm:'Двуязычный',h:'Башкирско-русский'}
+function refs(c){
+ return c.sources.map(k=>{
+  if(k==='wiki')return wiki(c.w)
+  if(k==='print')return library.refs[c.w].filter(r=>r[3]==='pair'&&['edvis','ba'].includes(r[0])).map(r=>bookLink(r,true)).join(' · ')
+  return link(repo,k==='ru'?'bashkort.db (ru → ba)':'bashkort.db (ba → ru)')
+ }).join(' · ')
+}
+const bookLabels={edvis:'Эдвис',ba:'Башкирско-русский',rb:'Русско-башкирский',a:'Академический',b:'Толковый',sm:'Двуязычный',h:'Башкирско-русский'}
 function bookLink([key,print,pdf],short=false){
  const b=library.books[key]
  const title=short?bookLabels[key.replace(/\d+$/,'')]:b.name
@@ -49,8 +55,8 @@ function bookDetails(w){
   const [key,print,pdf]=r,b=library.books[key]
   return '<li>'+bookLink(r)+'<small>'+(b.editor?b.editor+' · ':'')+(b.letters?b.letters+' · ':'')+'PDF, стр. '+pdf+'</small><div>'+evidence(r)+'</div></li>'
  }).join('')
- return '<h3>Сверка с книгами</h3>'+(notes?'<ul class="citations">'+notes+'</ul><p class="fine">Сверка по тексту книг автоматическая. Совпадение относится к указанным словам. У омонимов значение может отличаться. Если PDF открылся с начала, перейдите к указанной странице файла.</p>':'<p>В проверенных книгах страницу для этого слова найти не удалось. Перевод требует проверки.</p>')+
- '<h3>Откуда взяты данные</h3><p>Перевод · '+(c?refs(c):wiki(w))+(c&&c.sources.some(k=>k!=='wiki')?'<br>Печатный первоисточник базы bashkort.db неизвестен.':'')+(c?'<br>Пояснение · учебное<br>Примеры · '+(c.cv?link(corpus,'Common Voice'):'учебные'):'')+'</p>'
+ return '<h3>Сверка с книгами</h3>'+(notes?'<ul class="citations">'+notes+'</ul><p class="fine">Сверка по тексту книг автоматическая, отдельные статьи проверены по сканам. Совпадение относится к указанным словам. У омонимов значение может отличаться. Если PDF открылся с начала, перейдите к указанной странице файла.</p>':'<p>В проверенных книгах страницу для этого слова найти не удалось. Перевод требует проверки.</p>')+
+ '<h3>Откуда взяты данные</h3><p>Перевод · '+(c?refs(c):wiki(w))+(c&&c.sources.some(k=>k==='ba'||k==='ru')?'<br>Печатный первоисточник базы bashkort.db неизвестен.':'')+(c?'<br>Пояснение · учебное<br>Примеры · '+(c.cv?link(corpus,'Common Voice'):'учебные'):'')+'</p>'
 }
 function cardSources(c){
  const best=library.refs[c.w]?.[0]
@@ -93,18 +99,26 @@ function info(){
  const c=current()
  const example=page==='study'&&c?'<p><b>'+c.w+' · '+c.score+' / 1000</b><br>Башкирская форма встретилась '+c.n+' раз.'+(c.rn?' Русский перевод учтён в расчёте.':' Для этого перевода использована только башкирская частота.')+'</p>':''
  modal('О словах и частотности',example+
- '<p>В занятиях '+cards.length+' карточек. Словарь содержит '+lex.length+' слов, включая карточки. Переводы взяты из '+link('https://kaikki.org/ruwiktionary/Башкирский/index.html','русского Викисловаря через Kaikki.org')+' и '+link(repo,'базы bashkort.db')+'. Библиография базы bashkort.db не установлена.</p>'+
+ '<p>В занятиях '+cards.length+' карточек. Словарь содержит '+lex.length+' слов, включая карточки. Переводы взяты из '+link('https://kaikki.org/ruwiktionary/Башкирский/index.html','русского Викисловаря через Kaikki.org')+', '+link(repo,'базы bashkort.db')+' и печатных словарей. Библиография базы bashkort.db не установлена.</p>'+
  '<h3>Сверка с печатными словарями</h3><p>На обороте карточки можно открыть страницу издания. В разделе «Все источники» указаны найденные варианты перевода, другие формы слова и упоминания без подтверждения перевода. Проверка автоматическая, возможны ошибки распознавания и несовпадения значений. Пояснения и примеры отдельно по книгам не сверялись.</p>'+
- '<p>Использованы издания 1958, 1993, 1996, 2005 и 2017 годов, а также доступные части академического словаря. Для него доступны тома 1, 2 и часть тома 4. Для однотомников указан год и страница.</p>'+
+ '<p>Использованы издания 1958, 1993, 1996, 2005, 2014 и 2017 годов, а также доступные части академического словаря. Для него доступны тома 1, 2 и часть тома 4. Для однотомников указан год и страница.</p>'+
  '<h3>Как считаем баллы</h3><p>65% оценки даёт частота башкирского слова в 154 009 строках '+link(corpus,'Mozilla Common Voice')+', 35% — частота первого русского перевода в '+link('https://github.com/hermitdave/FrequencyWords/blob/master/content/2018/ru/ru_50k.txt','FrequencyWords / OpenSubtitles 2018')+'. Если подходящей русской формы нет в списке, используем только башкирские данные.</p>'+
  '<p>Для каждого языка берём логарифм числа вхождений плюс один и делим на такой же показатель самой частой формы. Итог приводим к шкале от 0 до 1000. Это приблизительная оценка разговорной частоты. Формы считаются отдельно, значения омонимов вместе.</p>'+
- '<h3>Примеры и лицензии</h3><p>Пояснения составлены для занятий. Примеры взяты из Common Voice или написаны для карточек. Не все примеры проверены на соответствие значению. Нужна вычитка носителем языка.</p><p>Статьи сокращены. Авторы Викисловаря указаны в истории каждой статьи. Данные Викисловаря и FrequencyWords и их адаптации доступны по '+link('https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0')+'.</p>')
+ '<h3>Примеры и лицензии</h3><p>Пояснения и примеры написаны для занятий. Каждая история показывает одно из значений слова. Тексты ещё требуют вычитки носителем башкирского языка.</p><p>Статьи сокращены. Авторы Викисловаря указаны в истории каждой статьи. Данные Викисловаря и FrequencyWords и их адаптации доступны по '+link('https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0')+'.</p>')
 }
 $('help').onclick=()=>{
  modal('Как заниматься','<p><b>Нажмите на карточку</b>, чтобы увидеть перевод и источник. Ещё одно нажатие вернёт пример.</p><p>Во вкладке «Список» нажмите на слово, чтобы сделать его текущим. Пропущенные слова останутся в занятиях. «Знаю» убирает слово, «Не знаю» ставит его в число ближайших карточек. Выбор уже знакомого слова возвращает его в занятия.</p><p><b>Влево · Знаю</b><br>Слово уйдёт из занятий. Вернуть его можно в словаре.</p><p><b>Вправо · Повторить</b><br>Карточка вернётся после пяти других. Если их меньше, она попадёт в конец очереди. Последнее слово вернётся через минуту.</p><p>Закладка сохраняет слово в избранном. Круглая кнопка между ответами отменяет последний свайп.</p><p>На компьютере используйте клавиши влево, вправо и пробел. Прогресс хранится только в этом браузере.</p><button class="link" id="more">Источники и частотность</button>')
  $('more').onclick=info
 }
-function highlight(c){return escapeText(c.e).split(/(?<=[.!?])\s+/).map(line=>'<div>'+line.replace(new RegExp('(^|[^а-яёәғҡңөүһҫҙ])('+c.w+')(?=$|[^а-яёәғҡңөүһҫҙ])','giu'),'$1<b>$2</b>')+'</div>').join('')}
+function highlight(c){
+ const focus=c.focus||c.w
+ return escapeText(c.e).replace(/[а-яёәғҡңөүһҫҙ]+(?:-[а-яёәғҡңөүһҫҙ]+)*/giu,
+  word=>word.toLowerCase()===focus?'<b>'+word+'</b>':word)
+}
+function lesson(c){
+ return '<div class="lesson" lang="ba"><span class="caption">Аңлатма</span>'+escapeText(c.d)+
+  '<span class="caption">Миҫал</span>'+highlight(c)+'</div>'
+}
 function flip(){
  if(!current()||busy||$('later').disabled)return
  const turned=card.classList.toggle('flipped')
@@ -132,7 +146,7 @@ function render(){
  $('front').inert=false;$('back').inert=true
  card.offsetWidth;turn.style.transition=''
  card.querySelector('.meta').hidden=!ready
- $('word').hidden=$('examples').hidden=card.querySelector('.quote').hidden=!ready
+ $('word').hidden=$('examples').hidden=$('explanationLabel').hidden=$('exampleLabel').hidden=!ready
  document.querySelector('.hint').innerHTML=ready?icon('tap')+'Нажмите на карточку, чтобы увидеть перевод':''
  if(!ready){
   $('definition').innerHTML=c?'<b>Время для паузы</b><br>Последнее слово вернётся через минуту.':'<b>Все слова пройдены!</b><br>В словаре можно вернуть слова для повторения.'
@@ -173,7 +187,7 @@ document.onkeydown=e=>{
 }
 function detail(w){
  const c=map.get(w),saved=state.saved.includes(w),row=lex.find(x=>x[0]===w)
- modal(w,'<p>'+escapeText(c?c.t:row[1])+'</p>'+(c?'<p lang="ba">'+c.d+'</p>'+highlight(c):'')+'<p>Частотность '+(c?c.score:row[2])+' / 1000</p>'+bookDetails(w)+'<button id="saveWord" class="link">'+(saved?'Убрать из избранного':'В избранное')+'</button>'+(c&&!state.queue.includes(w)?'<button class="primary" id="return">Вернуть в занятия</button>':''))
+ modal(w,'<p>'+escapeText(c?c.t:row[1])+'</p>'+(c?lesson(c):'')+'<p>Частотность '+(c?c.score:row[2])+' / 1000</p>'+bookDetails(w)+'<button id="saveWord" class="link">'+(saved?'Убрать из избранного':'В избранное')+'</button>'+(c&&!state.queue.includes(w)?'<button class="primary" id="return">Вернуть в занятия</button>':''))
  $('saveWord').onclick=()=>{toggle(w);dialog.close();list()}
  if($('return'))$('return').onclick=()=>{setWordStatus(state,w,'review');save();dialog.close();toast('Слово вернулось в занятия');list()}
 }
@@ -218,7 +232,7 @@ function show(next){
 }
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>show(b.dataset.page))
 document.onvisibilitychange=()=>{if(!document.hidden&&state){progress();if(page==='stats')stats()}}
-// Fixed-height window keeps the 3,000-word list light even on a phone.
+// Fixed-height window keeps the study list light even on a phone.
 const viewport=$('viewport'),rows=$('rows'),position=$('position')
 let remaining,reviews,rowHeight,startRow,endRow,frame
 function updateBrowserState(){
@@ -339,9 +353,9 @@ async function start(){
  for(const c of cards)if(!included.has(c.w))lex.push([c.w,c.t,c.score])
  lex.sort((a,b)=>b[2]-a[2])
  try{state=JSON.parse(localStorage.getItem(db))}catch{}
- state??={deckVersion:2,queue:cards.map(c=>c.w),saved:[],day:today(),goal:10,count:0,due:0}
+ state??={deckVersion:3,queue:cards.map(c=>c.w),saved:[],day:today(),goal:10,count:0,due:0}
  state.review??=[]
- if(state.deckVersion!==2){upgradeQueue(state,cards);save()}
+ if(state.deckVersion!==3){upgradeQueue(state,cards);save()}
  render()
 }
 start().catch(()=>{$('study').innerHTML='<p>Не удалось загрузить слова. Обновите страницу.</p>'})

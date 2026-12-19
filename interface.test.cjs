@@ -53,6 +53,24 @@ async function test(){
  function move(x,y,t){return card.fire('touchmove',{touches:[finger(x,y)],timeStamp:t})}
  function end(x,y,t){return card.fire('touchend',{changedTouches:[finger(x,y)],timeStamp:t})}
  assert.match(el('word').innerHTML,/Менән/)
+ for(const c of cards){
+  const example=run('highlight(map.get('+JSON.stringify(c.w)+'))')
+  assert(example.includes('<b>'),c.w)
+  assert.equal(example.replaceAll(/<\/?b>/g,''),c.e)
+ }
+ run("detail('ғәҙәт')")
+ assert.match(el('content').innerHTML,/<b>ғәҙәтем<\/b>/)
+ assert.match(el('content').innerHTML,/Аңлатма/)
+ assert.match(el('content').innerHTML,/Миҫал/)
+ el('close').onclick()
+ run("detail('ара')")
+ assert.match(el('content').innerHTML,/<b>араһында<\/b>/)
+ assert(!el('content').innerHTML.includes('<b>ара</b>ла'))
+ el('close').onclick()
+ run("detail('бая')")
+ assert.match(el('content').innerHTML,/#page=88/)
+ assert(!el('content').innerHTML.includes('bashkort.db'))
+ el('close').onclick()
  for(const target of ['examples','translation','card','original','definition','card','word','card']){
   const before=flipped()
   start(target);end(2,1,80)
@@ -113,7 +131,7 @@ async function test(){
  const row=i=>rows.children.find(c=>+c.dataset.index===i)
  assert.equal(row(1)['aria-current'],'true')
  function slide(n){el('position').value=n;el('position').oninput();el('position').onchange()}
- for(const n of [230,244,238,3000,1111,1,1050]){
+ for(const n of [230,244,238,cards.length,1111,1,1050]){
   slide(n);assert(row(n-1));assert(rows.children.length<40)
   assert(rows.children.every((r,i)=>!i||+rows.children[i-1].dataset.index+1===+r.dataset.index))
  }
@@ -130,13 +148,13 @@ async function test(){
  assert.equal(run('page'),'study')
  assert.equal(run('state.queue[0]'),cards[1049].w)
  assert.equal(run('state.queue[1]'),cards[1050].w)
- assert.equal(run('state.queue.length'),2999)
+ assert.equal(run('state.queue.length'),cards.length-1)
  const again=boot(storage)
  await wait()
  again.run("show('browse')")
  assert.equal(again.run('state.queue[0]'),cards[1049].w)
  assert.equal(again.run('state.review[0]'),cards[1049].w)
- assert.equal(again.run('state.queue.length'),2999)
+ assert.equal(again.run('state.queue.length'),cards.length-1)
  assert.equal(again.run('state.count'),1)
  console.log('Tap, touch, mouse, navigation, list rendering and reload OK')
 }
