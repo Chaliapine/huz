@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const vm=require('node:vm')
-const dir='dist/'
+const dir='docs/'
 const worker=fs.readFileSync(dir+'sw.js','utf8')
 const files=fs.readdirSync(dir).filter(x=>!x.startsWith('.')&&x!=='sw.js')
 const store=new Map([['other-app',new Map()]])

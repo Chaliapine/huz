@@ -73,4 +73,4 @@ for w,glosses in ru.items():
 lex.sort(key=lambda item:-item[2])
 print(len(lex),len(set(index)|{r[0] for r in lex}))
 for name,data in [('cards',cards),('lex',lex)]:
- Path('dist/'+name+'.json').write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')))
+ Path('docs/'+name+'.json').write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')))

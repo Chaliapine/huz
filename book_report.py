@@ -4,10 +4,10 @@ from pathlib import Path
 from urllib.parse import quote
 import xlsxwriter
 cache=Path(sys.argv[1])
-db=json.load(open('dist/books.json'))
+db=json.load(open('docs/books.json'))
 refs,books=db['refs'],db['books']
-cards={c['w']:c['t'] for c in json.load(open('dist/cards.json'))}
-lex={w:t for w,t,n in json.load(open('dist/lex.json'))}
+cards={c['w']:c['t'] for c in json.load(open('docs/cards.json'))}
+lex={w:t for w,t,n in json.load(open('docs/lex.json'))}
 allwords={**cards,**{w:t for w,t in lex.items() if w not in cards}}
 raw=json.loads((cache/'raw.json').read_text())
 work=xlsxwriter.Workbook(sys.argv[2],{'strings_to_formulas':False,'strings_to_urls':False})

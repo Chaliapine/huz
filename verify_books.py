@@ -8,8 +8,8 @@ files = Path(sys.argv[1])
 cache = Path(sys.argv[2])
 cache.mkdir(exist_ok=True, parents=True)
 books = json.loads((root/'editions.json').read_text())
-cards = {c['w']: c['t'] for c in json.loads((root/'dist/cards.json').read_text())}
-lex = {w: t for w,t,n in json.loads((root/'dist/lex.json').read_text())}
+cards = {c['w']: c['t'] for c in json.loads((root/'docs/cards.json').read_text())}
+lex = {w: t for w,t,n in json.loads((root/'docs/lex.json').read_text())}
 words = {**lex, **cards}
 readings = json.loads((root/'readings.json').read_text())
 manual_pages = json.loads((root/'print_glosses.json').read_text())
@@ -190,4 +190,4 @@ raw={w: (scan(w,t) if t!=words[w] else results[w]) for w,t in lex.items()}
 (cache/'raw.json').write_text(json.dumps(raw,ensure_ascii=False))
 assert all(results[w] for w in cards)
 output=dict(books=books,refs={w:[r[:6] for r in rows] for w,rows in results.items()})
-(root/'dist/books.json').write_text(json.dumps(output,ensure_ascii=False,separators=(',',':')))
+(root/'docs/books.json').write_text(json.dumps(output,ensure_ascii=False,separators=(',',':')))

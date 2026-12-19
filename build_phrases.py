@@ -6,8 +6,8 @@ import fitz
 root = Path(__file__).parent
 files = Path(sys.argv[1])
 books = json.loads((root/'editions.json').read_text())
-cards = {c['w']: c['t'] for c in json.loads((root/'dist/cards.json').read_text())}
-refs = json.loads((root/'dist/books.json').read_text())['refs']
+cards = {c['w']: c['t'] for c in json.loads((root/'docs/cards.json').read_text())}
+refs = json.loads((root/'docs/books.json').read_text())['refs']
 trans = str.maketrans('єљўїџћѓњќЄЉЎЇЏЋЃЊЌ','әҡүөҙһғңҫӘҠҮӨҘҺҒҢҪ','†јЈ')
 ru_word = r'[а-яё]+(?:-[а-яё]+)*'
 ba_word = ru_word.replace('ё','ёәғҙҫҡңүөһ')
@@ -147,7 +147,7 @@ def select(data):
 def write(data):
     result=select(data)
     print(len(result),'cards,',sum(map(len,result.values())),'examples')
-    (root/'dist/phrases.json').write_text(json.dumps(result,ensure_ascii=False,separators=(',',':'))+'\n')
+    (root/'docs/phrases.json').write_text(json.dumps(result,ensure_ascii=False,separators=(',',':'))+'\n')
 
 if __name__=='__main__':
     write(corroborated(Path(sys.argv[2])))

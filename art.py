@@ -6,11 +6,11 @@ for x,y in [(320,140),(210,180),(430,180),(140,270),(500,270),(140,380),(500,380
  draw.line((320,390,x,y),'white',27)
  r=39 if y!=510 else 13
  draw.ellipse((x-r,y-r,x+r,y+r),'white')
-img.resize((192,192),Image.Resampling.LANCZOS).save('dist/icon.png')
-img.resize((512,512),Image.Resampling.LANCZOS).save('dist/icon-512.png')
+img.resize((192,192),Image.Resampling.LANCZOS).save('docs/icon.png')
+img.resize((512,512),Image.Resampling.LANCZOS).save('docs/icon-512.png')
 random.seed(43)
 u=random.uniform
-f=open("dist/ural.svg","w")
+f=open("docs/ural.svg","w")
 def add(t):print(t,file=f)
 add('''<svg viewBox="0 0 1000 310" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
 <defs>

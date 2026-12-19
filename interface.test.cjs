@@ -1,6 +1,6 @@
 // Exercise the real event handlers with a small DOM stand-in. No browser required.
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict')
-const cards=require('./dist/cards.json')
+const cards=require('./docs/cards.json')
 function boot(storage){
  const nodes=new Map()
  function element(name){
@@ -35,10 +35,10 @@ function boot(storage){
  const ctx=vm.createContext({
   document:{getElementById:element,querySelector:element,querySelectorAll:()=>[],body:element('body'),createElement:()=>element(Symbol())},
   window:{ontouchstart:null,scrollTo(){},addEventListener(){}},matchMedia:()=>({matches:true}),
-  fetch:async f=>({json:()=>JSON.parse(fs.readFileSync('dist/'+f))}),
+  fetch:async f=>({json:()=>JSON.parse(fs.readFileSync('docs/'+f))}),
   getComputedStyle:()=>({fontSize:'16px'}),localStorage:storage,setTimeout,clearTimeout
  })
- for(const f of ['queue','gestures','backup','app'])vm.runInContext(fs.readFileSync('dist/'+f+'.js','utf8'),ctx)
+ for(const f of ['queue','gestures','backup','app'])vm.runInContext(fs.readFileSync('docs/'+f+'.js','utf8'),ctx)
  return {el:element,run:code=>vm.runInContext(code,ctx)}
 }
 const wait=()=>new Promise(r=>setTimeout(r,15))
