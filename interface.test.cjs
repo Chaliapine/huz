@@ -326,7 +326,7 @@ async function test(){
  resumed.el('known').onclick()
  await wait()
  assert.match(resumed.el('definition').innerHTML,/темы пройдены/)
- resumed.run("show('browse');savedOnly=true;factList();factDetail(factById.get('kurai'))")
+ resumed.run("show('browse');savedOnly=true;openBrowser();factDetail(factById.get('kurai'))")
  resumed.el('returnFact').onclick()
  assert.equal(resumed.run('activeId()'),'kurai')
  resumed.run("show('stats')")
@@ -335,81 +335,99 @@ async function test(){
  resumed.el('restore').onclick()
  assert.equal(resumed.run('JSON.stringify(state.facts)'),before)
  console.log('Facts, topic filters, gestures, independent progress, import and short decks OK')
- // Reopen two independent decks, then undo several actions via the actual button.
- const historyStore={getItem(){return this.data},setItem(k,data){this.data=data}}
- const practice=boot(historyStore)
+ // Both decks use the same list, range input, position and status controls.
+ const factStore={getItem(){return this.data},setItem(k,data){this.data=data}}
+ const reader=boot(factStore)
  await wait()
- const record=p=>p.run('JSON.stringify([activeDeck().queue,activeDeck().review,activeDeck().topics,activeDeck().count,activeDeck().due])')
- const turns=[],stories=[]
- const answer=async(list,action)=>{
-  list.push(record(practice))
-  practice.el(action).onclick()
-  await wait()
+ const {el:ui,run:query}=reader
+ const factRow=i=>ui('rows').children.find(r=>+r.dataset.index===i)
+ const factAction=(i,action)=>{
+  assert(factRow(i),'Missing fact row '+i)
+  const button={dataset:{action},closest:()=>factRow(i)}
+  ui('rows').onclick({detail:1,target:{closest:()=>button}})
  }
- for(const action of ['known','later','known','later','known'])await answer(turns,action)
- practice.el('factsTab').onclick()
- await answer(stories,'later')
- practice.run("selectTopics(['language','history'])")
- await answer(stories,'known')
- await answer(stories,'later')
- practice.run("selectTopics(['music'])")
- await answer(stories,'later')
- practice.el('mark').onclick()
- const both=practice.run('exportProgress(state,cards,lex)')
- const parsed=JSON.parse(both)
- for(const change of [
-  b=>b.history[0][0]=[0,99999999],
-  b=>b.history[0][0]=['unknown word'],
-  b=>b.history[0][1]=[cards[0].w,cards[0].w],
-  b=>b.history[0][2]=-1,
-  b=>b.facts.history[0][5]=['bogus'],
-  b=>b.facts.history[0][0]=[{}]
- ]){
-  const corrupt=JSON.parse(both)
-  change(corrupt.progress)
-  assert.throws(()=>restore(corrupt))
- }
- const rewindBoth=p=>{
-  for(const list of [stories,turns]){
-   for(const expected of list.slice().reverse()){
-    assert(!p.el('undo').disabled)
-    p.el('undo').onclick()
-    assert.equal(record(p),expected)
-   }
-   assert(p.el('undo').disabled)
-   if(list===stories){
-    assert.equal(p.run('state.facts.saved.length'),1)
-    p.el('wordsTab').onclick()
-   }
-  }
- }
- const reopened=boot(historyStore)
+ const wordOrder=query('state.queue.join()')
+ query("show('browse')")
+ ui('factsTab').onclick()
+ assert.equal(ui('position').max,51)
+ assert.equal(factRow(0)['aria-current'],'true')
+ assert.match(factRow(0).innerHTML,/Текущий/)
+ assert.match(factRow(0).innerHTML,/Культура и искусство/)
+ ui('position').value=51
+ ui('position').oninput()
+ ui('position').onchange()
+ assert.equal(ui('ordinal').textContent,'51 / 51')
+ assert(factRow(50))
+ ui('locate').onclick()
+ assert(factRow(0))
+ factAction(0,'known')
+ assert.equal(factRow(1)['aria-current'],'true')
+ assert.match(factRow(0).innerHTML,/data-action="known"[^>]+aria-pressed="true"/)
+ factAction(0,'review')
+ assert.match(factRow(0).innerHTML,/data-action="review"[^>]+aria-pressed="true"/)
+ assert(query('state.facts.queue.indexOf("kurai")>=20&&state.facts.queue.indexOf("kurai")<=50'))
+ factAction(2,'read')
+ assert.match(ui('content').innerHTML,/bashenc.online/)
+ ui('saveFact').onclick()
+ assert.equal(query('activeId()'),'reef')
+ ui('savedFacts').onclick()
+ assert.equal(ui('position').max,1)
+ assert.match(factRow(0).innerHTML,/Дуҫтарыбыҙҙың/)
+ ui('locate').onclick()
+ assert.equal(ui('position').max,51)
+ factAction(3,'known')
+ factAction(3,'open')
+ assert.equal(query('page'),'study')
+ assert.equal(query('activeId()'),'paris')
+ assert.equal(query('state.facts.count'),0)
+ assert.equal(query('state.facts.queue.length'),51)
+ assert.equal(query('state.queue.join()'),wordOrder)
+ const reloaded=boot(factStore)
  await wait()
- rewindBoth(reopened)
- reopened.run("show('stats')")
- await reopened.run('previewProgress')({size:both.length,text:async()=>both})
- reopened.el('restore').onclick()
- reopened.run("show('study')")
- rewindBoth(reopened)
- // An older backup contains just the most recent snapshot. Prepend that
- // turn to new practice, and ensure a different choice replaces the old one.
- delete parsed.progress.history
- delete parsed.progress.facts.history
- delete parsed.progress.facts.undo.topics
- const legacy=restore(parsed)
- assert.equal(legacy.facts.undo.topics.join(),'music')
- const prior=legacy.undo.queue[0]
- const previousWord=legacy.queue[0]
- const step=reopened.run('advance'),back=reopened.run('undoLast')
- step(legacy,true,Date.now())
- back(legacy)
- assert.equal(legacy.queue[0],previousWord)
- step(legacy,false,Date.now())
- back(legacy)
- back(legacy)
- assert.equal(legacy.queue[0],prior)
- assert(!legacy.undo)
- console.log('Per-deck undo through reload, filters, backup, branching and legacy saves OK')
+ assert.equal(reloaded.run('activeId()'),'paris')
+ assert(reloaded.run('state.facts.review.includes("kurai")'))
+ // List edits in a short selection use the visible queue and keep hidden facts.
+ query("selectTopics(['language']);show('browse')")
+ const otherTopics=query("state.facts.queue.filter(id=>!inTopics(id,['language'])).join()")
+ factAction(2,'review')
+ assert.equal(query("state.facts.queue.filter(id=>inTopics(id,['language'])).at(-1)"),'friends')
+ factAction(2,'open')
+ assert.equal(query('activeId()'),'friends')
+ assert.equal(query("state.facts.queue.filter(id=>!inTopics(id,['language'])).join()"),otherTopics)
+ query("show('browse')")
+ factAction(1,'open')
+ assert.equal(query('activeId()'),'reef')
+ assert.equal(query("state.facts.topics.join()"),'language,nature')
+ assert.equal(query('new Set(state.facts.queue).size'),51)
+ query("show('browse')")
+ ui('wordsTab').onclick()
+ assert.equal(ui('position').max,cards.length)
+ assert(ui('factFilters').hidden)
+ assert.equal(query('state.queue.join()'),wordOrder)
+ // Previous multi-step saves and backups retain only the last snapshot.
+ query("show('study');advance(state,true,Date.now());advance(state,true,Date.now());switchDeck(true);advanceFact(true);advanceFact(true);save()")
+ const legacyState=JSON.parse(factStore.data)
+ legacyState.history=[['obsolete']]
+ legacyState.facts.history=[['obsolete']]
+ const legacyBackup=JSON.parse(query('exportProgress(state,cards,lex)'))
+ legacyBackup.progress=legacyState
+ const migrated=restore(legacyBackup)
+ assert(!migrated.history&&!migrated.facts.history)
+ factStore.data=JSON.stringify(legacyState)
+ const updated=boot(factStore)
+ await wait()
+ assert(!updated.run('state.history||state.facts.history'))
+ assert.equal(updated.run('state.facts.saved[0]'),'friends')
+ for(const button of ['factsTab','wordsTab']){
+  updated.el(button).onclick()
+  assert(!updated.el('undo').disabled)
+  updated.el('undo').onclick()
+  assert.equal(updated.run('activeDeck().count'),1)
+  assert(updated.el('undo').disabled)
+  updated.el('undo').onclick()
+  assert.equal(updated.run('activeDeck().count'),1)
+ }
+ console.log('Fact list parity, saved filter, review scheduling, navigation and one-step migration OK')
  console.log('Backup, reload, validation, cancel, storage failure and undo OK')
  console.log('Tap, touch, mouse, navigation, list rendering and reload OK')
 }

@@ -165,7 +165,7 @@ function info(){
 }
 $('help').onclick=()=>{
  if(!state)return
- modal('Как заниматься','<p><b>Слова и факты</b> можно изучать независимо. В «Фактах» выберите темы, читайте вопрос и ответ на башкирском. Коснитесь карточки для перевода и источников. В «Списке» можно открыть все факты, найти избранные и вернуть знакомый факт в занятия.</p><p><b>Нажмите на карточку</b>, чтобы увидеть перевод. Если в словарях нашлись подходящие сочетания, они появятся под словом. Страницы для каждого сочетания есть в разделе «Все источники». Ещё одно нажатие на карточку вернёт пример.</p><p>Во вкладке «Список» нажмите на слово, чтобы сделать его текущим. Пропущенные слова останутся в занятиях. «Знаю» убирает слово, «Не знаю» назначает повтор с выбранным интервалом. Выбор уже знакомого слова возвращает его в занятия.</p><p><b>Влево · Знаю</b><br>Карточка уйдёт из занятий. Вернуть слово можно в словаре, факт — в списке.</p><p><b>Вправо · Повторить</b><br>Интервал до повтора · <b>'+intervalLabel()+' или '+intervalLabel(true)+'</b>. Если других карточек меньше, карточка попадёт в конец очереди. Последняя карточка вернётся через минуту.<br><button class="link" id="helpInterval">Настроить повторы</button></p><p>Закладка сохраняет карточку в избранном. Кнопка со стрелкой между ответами возвращает на один шаг назад. Нажимайте её несколько раз, чтобы вернуться к началу сохранённой истории. Изменения очереди через список тоже можно отменить. У слов и фактов своя история.</p><p>На компьютере используйте клавиши влево, вправо и пробел. Прогресс хранится в этом браузере. Чтобы перенести его, откройте «Прогресс» и нажмите «Экспорт». На другом устройстве выберите «Импорт».</p><button class="link" id="more">Источники и частотность</button>')
+ modal('Как заниматься','<p><b>Слова и факты</b> можно изучать независимо. В «Фактах» выберите темы, читайте вопрос и ответ на башкирском. Коснитесь карточки для перевода и источников. В «Списке» кнопка «Читать» открывает текст и источники без смены текущей карточки.</p><p><b>Нажмите на карточку</b>, чтобы увидеть перевод. Если в словарях нашлись подходящие сочетания, они появятся под словом. Страницы для каждого сочетания есть в разделе «Все источники». Ещё одно нажатие на карточку вернёт пример.</p><p>Во вкладке «Список» нажмите на слово или заголовок факта, чтобы продолжить с него. Пропущенные карточки останутся в занятиях. Если тема факта не выбрана, она добавится к занятиям. «Знаю» убирает карточку, «Не знаю» назначает повтор с выбранным интервалом. Выбор уже знакомой карточки возвращает её в занятия.</p><p><b>Влево · Знаю</b><br>Карточка уйдёт из занятий. Вернуть слово можно в словаре, факт — в списке.</p><p><b>Вправо · Повторить</b><br>Интервал до повтора · <b>'+intervalLabel()+' или '+intervalLabel(true)+'</b>. Если других карточек меньше, карточка попадёт в конец очереди. Последняя карточка вернётся через минуту.<br><button class="link" id="helpInterval">Настроить повторы</button></p><p>Закладка сохраняет карточку в избранном. Круглая кнопка между ответами отменяет последний свайп.</p><p>На компьютере используйте клавиши влево, вправо и пробел. Прогресс хранится в этом браузере. Чтобы перенести его, откройте «Прогресс» и нажмите «Экспорт». На другом устройстве выберите «Импорт».</p><button class="link" id="more">Источники и частотность</button>')
  $('helpInterval').onclick=intervalSettings
  $('more').onclick=info
 }
@@ -189,8 +189,8 @@ const current=()=>inFacts()?factById.get(activeId()):map.get(activeId())
 $('wordsTab').onclick=()=>switchDeck(false)
 $('factsTab').onclick=()=>switchDeck(true)
 $('topics').onclick=()=>{if(!busy)topicDialog()}
-$('savedFacts').onclick=()=>{savedOnly=true;factList()}
-$('allFacts').onclick=()=>{savedOnly=false;factList()}
+$('savedFacts').onclick=()=>{savedOnly=true;openBrowser()}
+$('allFacts').onclick=()=>{savedOnly=false;openBrowser()}
 function bookmark(){
  const saved=activeDeck().saved.includes(activeId())
  $('mark').classList.toggle('on',saved)
@@ -217,8 +217,6 @@ function render(){
  $('original').lang=fact?'ru':'ba'
  $('definition').lang=ready?'ba':'ru'
  $('undo').disabled=!s.undo
- $('undo').title=s.undo?'Отменить последнее действие · Доступно шагов '+(1+(s.history?.length||0)):'Нет действий для отмены'
- $('undo').setAttribute('aria-label',$('undo').title)
  $('known').disabled=$('later').disabled=!ready
  const turn=card.querySelector('.turn')
  turn.style.transition='none';card.classList.remove('flipped')
@@ -266,13 +264,7 @@ function choose(known){
 }
 $('known').onclick=()=>choose(true)
 $('later').onclick=()=>choose(false)
-$('undo').onclick=()=>{
- if(busy||!state||!activeDeck().undo)return
- cancelGesture()
- undoLast(activeDeck())
- render()
- save()
-}
+$('undo').onclick=()=>{if(!busy){undoLast(activeDeck());save();render()}}
 document.onkeydown=e=>{
  if(dialog.open||page!=='study'||!state||e.repeat||e.target.closest('a,input'))return
  if(e.key==='ArrowLeft'||e.key==='ArrowRight')choose(e.key==='ArrowLeft')
@@ -320,7 +312,6 @@ async function previewProgress(file){
  if(!file)return
  let next
  try{
-  // Allow for UTF-8 exports of a full browser storage quota, including undo history.
   if(file.size>16*1024*1024)throw new Error('File too large')
   next=importProgress(await file.text(),cards,lex)
  }catch{
@@ -334,7 +325,7 @@ async function previewProgress(file){
   '<h3>На устройстве</h3>'+summary(state)+'<h3>В файле</h3>'+summary(next)+
   (!next.facts&&state.facts?'<p>В файле нет фактов. Их текущий прогресс останется на устройстве.</p>':'')+
   '<p>Занятия со словами продолжатся '+(next.queue.length?'со слова «<b lang="ba">'+escapeText(next.queue[0])+'</b>».':'с завершённой колодой.')+
-  ' Импорт заменит текущую очередь, историю отмен, отметки, избранное, цель и интервал повторов.</p>'+
+  ' Импорт заменит текущую очередь, отметки, избранное, цель и интервал повторов.</p>'+
   '<button class="link" id="keepCopy">Скачать текущий прогресс</button>'+
   '<p id="restoreError" role="alert" hidden>Браузер не смог сохранить данные. Проверьте свободное место и доступ к хранилищу.</p>'+
   '<button class="primary" id="restore">Заменить прогресс</button><button class="link" id="cancelRestore">Отмена</button>')
@@ -385,15 +376,13 @@ function show(next){
  if(!state||busy)return
  cancelGesture()
  clearTimeout(timer)
- const browseFacts=next==='browse'&&inFacts()
  $('decks').hidden=next!=='browse'&&next!=='study'
- document.body.classList.toggle('browsing',next==='browse'&&!browseFacts)
+ document.body.classList.toggle('browsing',next==='browse')
  page=next
  deckButtons()
- document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==(browseFacts?'factBrowse':page))
+ document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==page)
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page))
- if(browseFacts)factList()
- else if(page==='browse')openBrowser()
+ if(page==='browse')openBrowser()
  if(page==='study')render()
  if(page==='stats')stats()
  if(page==='dict')list()
@@ -403,41 +392,47 @@ document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>show(b.dataset
 document.onvisibilitychange=()=>{if(!document.hidden&&state&&(state.day!==today()||state.facts&&state.facts.day!==today())){progress();if(page==='stats')stats()}}
 // Fixed-height window keeps the study list light even on a phone.
 const viewport=$('viewport'),rows=$('rows'),position=$('position')
-let remaining,reviews,rowHeight,startRow,endRow,frame
+let browseItems,remaining,reviews,rowHeight,startRow,endRow,frame
 function updateBrowserState(){
- remaining=new Set(state.queue)
- reviews=new Set(state.review)
- $('locate').disabled=!state.queue.length
+ const s=activeDeck()
+ remaining=new Set(s.queue)
+ reviews=new Set(s.review)
+ $('locate').disabled=!activeId()
 }
 function drawRow(node,index){
- const c=cards[index],current=state.queue[0]===c.w
- const known=!remaining.has(c.w),review=reviews.has(c.w)
- node.className='studyRow'
+ const fact=inFacts(),c=browseItems[index],id=cardId(c),current=activeId()===id
+ const known=!remaining.has(id),review=reviews.has(id)
+ node.className=fact?'studyRow factRow':'studyRow'
  node.dataset.index=index
  node.setAttribute('role','listitem')
  node.setAttribute('aria-posinset',index+1)
- node.setAttribute('aria-setsize',cards.length)
+ node.setAttribute('aria-setsize',browseItems.length)
  node.setAttribute('aria-current',current?'true':'false')
- const title=escapeText(c.w)
- node.style.setProperty('--word-length',c.w.length)
- node.innerHTML='<button data-action="open" class="openWord" aria-label="Сделать текущим слово '+title+'">'+
-  '<span class="rank">№ '+(index+1)+(current?' <b>Текущее</b>':'')+'</span>'+
-  '<strong lang="ba">'+title+'</strong><span class="meaning">'+escapeText(c.t)+'</span></button>'+
-  '<div class="answers"><button data-action="known" aria-label="Знаю слово '+title+'" aria-pressed="'+known+'">'+icon('check')+'Знаю</button>'+
-  '<button data-action="review" aria-label="Не знаю слово '+title+'" aria-pressed="'+review+'">'+icon('repeat')+'Не знаю</button></div>'
+ const title=escapeText(fact?c.q:c.w)
+ const label=(fact?'факт ':'слово ')+title.replaceAll('"','&quot;')
+ const star=fact&&state.facts.saved.includes(id)?' ★':''
+ const topic=fact?'<span class="rowTopic">'+escapeText(facts.topics[c.topic])+'</span>':''
+ const read=fact?'<button data-action="read" aria-label="Читать '+label+'">'+icon('book')+'Читать</button>':''
+ if(!fact)node.style.setProperty('--word-length',c.w.length)
+ node.innerHTML='<button data-action="open" class="openWord" aria-label="Сделать текущим '+label+'">'+
+  '<span class="rank">№ '+(index+1)+star+(current?'<b>'+(fact?'Текущий':'Текущее')+'</b>':'')+'</span>'+topic+
+  '<strong lang="ba">'+title+'</strong><span class="meaning">'+escapeText(fact?c.title:c.t)+'</span></button>'+
+  '<div class="answers"><button data-action="known" aria-label="Знаю '+label+'" aria-pressed="'+known+'">'+icon('check')+'Знаю</button>'+
+  '<button data-action="review" aria-label="Не знаю '+label+'" aria-pressed="'+review+'">'+icon('repeat')+'Не знаю</button>'+read+'</div>'
 }
 function paintRows(force=false){
+ if(!browseItems.length)return
  const first=Math.max(0,Math.floor(viewport.scrollTop/rowHeight))
  const visible=Math.ceil(viewport.clientHeight/rowHeight)
- const last=cards.length-1
- const atEnd=viewport.scrollTop+viewport.clientHeight>=viewport.scrollHeight-1
+ const last=browseItems.length-1
+ const atEnd=viewport.scrollHeight>viewport.clientHeight&&viewport.scrollTop+viewport.clientHeight>=viewport.scrollHeight-1
  const index=atEnd?last:Math.min(first,last)
  if(!scrubbing){
   position.value=index+1
-  $('ordinal').textContent=(index+1)+' / '+cards.length
+  $('ordinal').textContent=(index+1)+' / '+browseItems.length
  }
  if(!force&&first>=startRow+3&&first+visible<=endRow-3)return
- const from=Math.max(0,first-10),to=Math.min(cards.length,first+visible+11)
+ const from=Math.max(0,first-10),to=Math.min(browseItems.length,first+visible+11)
  if(!force&&startRow===from&&endRow===to)return
  startRow=from;endRow=to
  const keep=new Map()
@@ -462,23 +457,46 @@ function seekRow(i,center=false){
  paintRows()
 }
 function locate(){
- const i=cards.findIndex(c=>c.w===state.queue[0])
+ const id=activeId()
+ const i=browseItems.findIndex(c=>cardId(c)===id)
+ if(id&&i<0&&inFacts()&&savedOnly){
+  savedOnly=false
+  openBrowser()
+  return
+ }
  seekRow(Math.max(0,i),true)
 }
-function openBrowser(){
+function openBrowser(keepScroll=false){
+ const fact=inFacts(),top=viewport.scrollTop
+ const saved=fact&&savedOnly
+ browseItems=fact?(saved?facts.items.filter(f=>state.facts.saved.includes(f.id)):facts.items):cards
+ $('factFilters').hidden=!fact
+ $('allFacts').classList.toggle('active',!saved)
+ $('savedFacts').classList.toggle('active',saved)
+ $('allFacts').setAttribute('aria-pressed',!saved)
+ $('savedFacts').setAttribute('aria-pressed',saved)
+ $('browseHint').textContent=fact?'Нажмите на факт, чтобы продолжить с него':'Нажмите на слово, чтобы продолжить с него'
+ $('jump').hidden=!browseItems.length
+ $('emptyFacts').hidden=!!browseItems.length
+ viewport.setAttribute('aria-label',fact?'Список фактов':'Слова по частотности')
+ position.setAttribute('aria-label','Быстрая прокрутка по номеру '+(fact?'факта':'слова'))
  updateBrowserState()
- rowHeight=parseFloat(getComputedStyle(document.documentElement).fontSize)*6.25
- rows.style.height=cards.length*rowHeight+'px'
- position.max=cards.length
+ rowHeight=parseFloat(getComputedStyle(document.documentElement).fontSize)*(fact?9.5:6.25)
+ rows.style.height=browseItems.length*rowHeight+'px'
+ position.max=Math.max(1,browseItems.length)
+ position.disabled=browseItems.length<2
  scrubbing=false
  rows.replaceChildren()
  startRow=endRow=-1
- locate()
+ const id=activeId()
+ const current=browseItems.findIndex(c=>cardId(c)===id)
+ if(keepScroll){viewport.scrollTop=top;paintRows()}
+ else seekRow(Math.max(0,current),true)
 }
 let scrubbing=false
 position.oninput=()=>{
  scrubbing=true
- $('ordinal').textContent=position.value+' / '+cards.length
+ $('ordinal').textContent=position.value+' / '+browseItems.length
  seekRow(+position.value-1)
 }
 position.onchange=()=>{scrubbing=false}
@@ -487,28 +505,27 @@ $('locate').onclick=locate
 viewport.onscroll=()=>{
  if(!frame)frame=requestAnimationFrame(()=>{
   frame=0
-  if(page==='browse'&&!inFacts())paintRows()
+  if(page==='browse')paintRows()
  })
 }
-window.addEventListener('resize',()=>{if(page==='browse'&&!inFacts())paintRows(true)})
+window.addEventListener('resize',()=>{if(page==='browse')paintRows(true)})
 rows.onclick=e=>{
  const b=e.target.closest('button[data-action]')
  if(!b)return
  const index=Number(b.closest('.studyRow').dataset.index)
- const w=cards[index].w,action=b.dataset.action
- if(action==='open'){
-  focusWord(state,w,cards)
-  save()
-  show('study')
-  return
- }
- const wasCurrent=state.queue[0]
- if(!setWordStatus(state,w,action))return
+ const item=browseItems[index],action=b.dataset.action
+ const wasCurrent=activeId()
+ if(inFacts()){
+  if(action==='read'){factDetail(item);return}
+  if(!editFact(item,action))return
+ }else if(action==='open')focusWord(state,item.w,cards)
+ else if(!setWordStatus(state,item.w,action))return
  save()
+ if(action==='open'){show('study');return}
  updateBrowserState()
  for(const node of rows.children){
   const i=+node.dataset.index
-  if(i===index||cards[i].w===wasCurrent||cards[i].w===state.queue[0]){
+  if(i===index||cardId(browseItems[i])===wasCurrent||cardId(browseItems[i])===activeId()){
    drawRow(node,i)
    if(e.detail===0&&i===index)node.querySelector('[data-action="'+action+'"]').focus({preventScroll:true})
   }
@@ -528,8 +545,12 @@ async function start(){
  state.review??=[]
  if(!validInterval(state.interval,cards.length-1))state.interval={...defaultInterval}
  if(state.deckVersion!==3){upgradeQueue(state,cards);save()}
- // Upgrading fact ids must not replay thousands of unrelated word swipes.
- if(state.facts)state.facts=checkProgress({...state,history:null},cards,lex).facts
+ // Imports and local saves from the multi-step version can contain large
+ // histories. Keep the current queues and the last snapshot for each deck.
+ const oldHistory=state.history!=null||state.facts?.history!=null
+ delete state.history
+ if(state.facts)state.facts=checkProgress(state,cards,lex).facts
+ if(oldHistory)save()
  render()
 }
 start().catch(()=>{$('study').innerHTML='<p>Не удалось загрузить карточки. Обновите страницу.</p>'})

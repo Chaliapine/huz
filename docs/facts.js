@@ -18,21 +18,52 @@ function switchDeck(active){
  show(page)
 }
 
-// Schedule among the selected topics only. Leave every hidden card in its
-// relative place so that switching filters never marks other cards as known.
+// Use the word scheduler on a projection of the queue. Hidden topics keep
+// their places and never count towards the interval for visible cards.
+function factTurn(s,visible){
+ return {interval:state.interval,day:s.day,count:s.count,due:s.due,
+  queue:s.queue.filter(visible),review:s.review.filter(visible)}
+}
+function mergeFactTurn(s,turn,visible,removed){
+ let i=0
+ const queue=s.queue.filter(id=>id!==removed).map(id=>visible(id)?turn.queue[i++]:id)
+ // Returning a known fact adds one slot to the projection.
+ s.queue=queue.concat(turn.queue.slice(i))
+ s.review=s.review.filter(id=>!visible(id)).concat(turn.review)
+}
 function advanceFact(known){
+ const s=state.facts,visible=id=>inTopics(id,s.topics)
+ const turn=factTurn(s,visible)
+ if(!turn.queue.length)return
+ advance(turn,known,Date.now())
+ s.undo={...turn.undo,queue:s.queue,review:s.review}
+ mergeFactTurn(s,turn,visible,known?turn.undo.queue[0]:null)
+ s.count=turn.count
+ s.due=turn.due
+}
+function editFact(f,action){
  const s=state.facts
- const visible=id=>inTopics(id,s.topics)
- const [id,...remaining]=s.queue.filter(visible)
- if(!id)return
- rememberTurn(s)
- const turn={interval:state.interval,review:s.review.filter(visible),count:s.count}
- applyAnswer(turn,id,remaining,known,Date.now())
- let index=0
- const queue=known?s.queue.filter(other=>other!==id):
-  s.queue.map(id=>visible(id)?turn.queue[index++]:id)
- const review=s.review.filter(id=>!visible(id)).concat(turn.review)
- Object.assign(s,{queue,review,count:turn.count,due:turn.due})
+ let outside=!inTopics(f.id,s.topics)
+ if(outside&&action==='open'){
+  // Keep the user's other topics selected when jumping outside the filter.
+  s.topics=[...s.topics,f.topic]
+  if(s.topics.length===Object.keys(facts.topics).length)s.topics=[]
+  s.due=0
+  s.undo=null
+  outside=false
+  toast('К занятиям добавлена тема «'+facts.topics[f.topic]+'»')
+ }
+ const topics=outside?[f.topic]:s.topics
+ const visible=id=>inTopics(id,topics)
+ const turn=factTurn(s,visible)
+ if(action==='open'){
+  if(turn.queue[0]===f.id&&!s.due)return true
+  focusWord(turn,f.id,facts.items.filter(item=>visible(item.id)))
+ }else if(!setWordStatus(turn,f.id,action))return false
+ mergeFactTurn(s,turn,visible,action==='known'?f.id:null)
+ if(!outside)s.due=turn.due
+ s.undo=null
+ return true
 }
 function selectTopics(topics){
  const s=state.facts
@@ -40,6 +71,7 @@ function selectTopics(topics){
  if(s.topics.join()!==topics.join()){
   s.topics=topics
   s.due=0
+  s.undo=null
   save()
   render()
  }
@@ -114,29 +146,14 @@ function factDetail(f){
   '<div class="factLinks">'+factLinks(f)+'</div><button id="saveFact" class="link">'+
   (s.saved.includes(f.id)?'Убрать из избранного':'В избранное')+'</button>'+
   (known?'<button class="primary" id="returnFact">Вернуть в занятия</button>':''))
- $('saveFact').onclick=()=>{toggle(f.id,s);dialog.close();factList()}
+ $('saveFact').onclick=()=>{toggle(f.id,s);dialog.close();openBrowser(true)}
  if(known)$('returnFact').onclick=()=>{
-  rememberTurn(s)
-  s.queue=[...s.queue,f.id]
-  s.due=0
+  editFact(f,'review')
   save()
   dialog.close()
-  factList()
+  openBrowser(true)
   toast(inTopics(f.id,s.topics)?'Факт вернулся в занятия':'Факт вернулся в тему «'+facts.topics[f.topic]+'»')
  }
-}
-function factList(){
- const s=state.facts
- $('allFacts').classList.toggle('active',!savedOnly)
- $('savedFacts').classList.toggle('active',savedOnly)
- const saved=new Set(s.saved),remaining=new Set(s.queue),review=new Set(s.review),first=firstFact()
- const items=facts.items.filter(f=>!savedOnly||saved.has(f.id))
- $('factRows').innerHTML=items.map(f=>{
-  const status=!remaining.has(f.id)?'Знаю':first===f.id?'Текущий':review.has(f.id)?'Повторить':''
-  return '<button class="entry" data-fact="'+f.id+'"><small>'+status+'</small><span class="rank">'+
-   (saved.has(f.id)?'★ ':'')+facts.topics[f.topic]+'</span><strong lang="ba">'+escapeText(f.q)+'</strong>'+escapeText(f.title)+'</button>'
- }).join('')||'Нажмите на закладку на карточке, чтобы сохранить факт.'
- document.querySelectorAll('[data-fact]').forEach(b=>b.onclick=()=>factDetail(factById.get(b.dataset.fact)))
 }
 function factStats(){
  const s=state.facts,total=facts.items.length,known=s?total-s.queue.length:0

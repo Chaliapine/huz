@@ -38,14 +38,10 @@
 </section>
 <section id="browse" hidden>
 <div class="flex browseTitle"><h1>Список</h1><button id="locate" class="link"><i data-icon="locate"></i>К текущему</button></div>
-<p class="browseHint">Нажмите на слово, чтобы продолжить с него</p>
-<div class="jump"><input id="position" type="range" min="1" value="1" step="1" aria-label="Быстрая прокрутка по номеру слова"><output id="ordinal" for="position"></output></div>
-<div id="viewport" tabindex="0" role="region" aria-label="Слова по частотности"><div id="rows" role="list"></div></div>
-</section>
-<section id="factBrowse" hidden>
-<h1>Факты</h1>
-<div class="tabs"><button id="allFacts">Все темы</button><button id="savedFacts">Избранное</button></div>
-<div class="panel" id="factRows"></div>
+<p id="browseHint" class="browseHint">Нажмите на слово, чтобы продолжить с него</p>
+<div class="tabs" id="factFilters" hidden><button id="allFacts">Все темы</button><button id="savedFacts"><i data-icon="mark"></i>Избранное</button></div>
+<div class="jump" id="jump"><input id="position" type="range" min="1" value="1" step="1" aria-label="Быстрая прокрутка по номеру слова"><output id="ordinal" for="position"></output></div>
+<div id="viewport" tabindex="0" role="region" aria-label="Слова по частотности"><div id="rows" role="list"></div><p id="emptyFacts" hidden>Нажмите на закладку на карточке, чтобы сохранить факт.</p></div>
 </section>
 <section id="dict" hidden><h1>Словарь</h1><input type="search" id="search" placeholder="Поиск на башкирском или русском" aria-label="Поиск"><div class="tabs"><button class="active" data-filter="all">Все</button><button data-filter="deck">Карточки</button><button data-filter="saved">Избранное</button></div><p id="total" aria-live="polite"></p><div id="results"></div></section>
 <section id="stats" hidden></section>
