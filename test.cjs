@@ -22,15 +22,15 @@ for(const [i,c] of cards.entries()){
  assert(forms.includes(c.focus||c.w),c.w)
 }
 const s={queue,count:0,day:'1',due:0}
-advance(s,false,1000)
-assert.equal(s.queue[5],queue[0])
-for(let i=0;i<5;i++)advance(s,true,1000)
+advance(s,false,1000,()=>0)
+assert.equal(s.queue[20],queue[0])
+for(let i=0;i<20;i++)advance(s,true,1000)
 assert.equal(s.queue[0],queue[0])
 advance(s,true,1000)
 assert(!s.queue.includes(queue[0]))
 undoLast(s)
 assert.equal(s.queue[0],queue[0])
-assert.equal(s.count,6)
+assert.equal(s.count,21)
 while(s.queue.length>1)advance(s,true,1000)
 advance(s,false,1000)
 assert.equal(s.due,61000)
@@ -102,7 +102,8 @@ assert.equal(deck.queue[1],first)
 assert.equal(deck.queue.length,cards.length-1)
 assert(!deck.queue.includes(second))
 focusWord(deck,second,cards)
-assert.deepEqual(deck.queue.slice(0,2),[second,third])
+assert.equal(deck.queue[0],second)
+assert(deck.queue.indexOf(third)>=20&&deck.queue.indexOf(third)<=50)
 assert(deck.review.includes(second))
 advance(deck,true,123)
 assert(!deck.review.includes(second))
@@ -112,18 +113,18 @@ assert(deck.review.includes(second))
 assert.equal(deck.queue[0],second)
 advance(deck,false,123)
 assert.equal(deck.review.filter(w=>w===second).length,1)
-assert.equal(deck.queue[5],second)
+assert(deck.queue.indexOf(second)>=20&&deck.queue.indexOf(second)<=50)
 setWordStatus(deck,second,'known')
 assert(!deck.review.includes(second))
 assert(!deck.undo)
 setWordStatus(deck,second,'review')
-assert.equal(deck.queue[5],second)
+assert(deck.queue.indexOf(second)>=20&&deck.queue.indexOf(second)<=50)
 assert.equal(new Set(deck.queue).size,cards.length)
 assert.deepEqual(JSON.parse(JSON.stringify(deck)),deck)
 console.log('List state OK')
 const fresh={queue:queue.slice(),review:[],count:0,due:0}
 setWordStatus(fresh,queue[2100],'review')
-assert.equal(fresh.queue[5],queue[2100])
+assert(fresh.queue.indexOf(queue[2100])>=20&&fresh.queue.indexOf(queue[2100])<=50)
 assert.equal(fresh.queue.length,cards.length)
 assert.equal(new Set(fresh.queue).size,cards.length)
 setWordStatus(fresh,first,'known')
@@ -154,3 +155,67 @@ for(const w of 'ғәҙәт көндәлек йыш алдан ара-тирә а
  assert(refs[w].some(([k,p,n])=>k==='edvis'&&n===p+2))
 }
 console.log('Sample articles match the print edition')
+// Deterministic draws cover every possible default interval including the endpoints.
+for(let gap=20;gap<=50;gap++){
+ const sample={queue:queue.slice(0,70),review:[],count:0,due:0}
+ advance(sample,false,1000,()=>(gap-20+.5)/31)
+ assert.equal(sample.queue.indexOf(queue[0]),gap)
+ for(let i=0;i<gap;i++)advance(sample,true,1000)
+ assert.equal(sample.queue[0],queue[0])
+}
+// Multiple concurrent repeats keep their assigned turn, even when draws collide.
+const chain={queue:queue.slice(0,500),review:[],count:0,due:0}
+const planned=new Map()
+for(let step=0;step<500;step++){
+ const current=chain.queue[0]
+ if(planned.has(current)){
+   assert.equal(planned.get(current),step)
+   planned.delete(current)
+ }
+ const known=step%4===0
+ advance(chain,known,0,()=>step%2?.9999999:0)
+ if(!known){
+   const gap=chain.queue.indexOf(current)
+   assert(gap>=20&&gap<=50)
+   planned.set(current,step+gap+1)
+ }
+ for(const [w,turn] of planned)assert.equal(chain.queue.indexOf(w),turn-step-1)
+ assert.equal(chain.queue.length,new Set(chain.queue).size)
+}
+const short={queue:queue.slice(0,4),review:[],count:0,due:0}
+advance(short,false,0)
+assert.deepEqual(short.queue,[queue[1],queue[2],queue[3],queue[0]])
+const custom={queue:queue.slice(0,100),review:[],count:0,due:0,interval:{min:7,max:7}}
+advance(custom,false,0)
+assert.equal(custom.queue.indexOf(queue[0]),7)
+custom.interval={min:3,max:3}
+advance(custom,false,0)
+assert.equal(custom.queue.indexOf(queue[1]),3)
+assert.equal(custom.queue.indexOf(queue[0]),6)
+undoLast(custom)
+assert.equal(custom.queue.indexOf(queue[0]),7)
+assert.equal(custom.interval.min,3)
+setWordStatus(custom,queue[1],'review')
+assert.equal(custom.queue.indexOf(queue[1]),3)
+assert.equal(custom.queue.indexOf(queue[0]),7)
+setWordStatus(custom,queue[20],'review')
+assert.equal(custom.queue.indexOf(queue[20]),4)
+setWordStatus(custom,queue[2],'known')
+assert.equal(custom.queue.indexOf(queue[0]),7)
+assert.equal(custom.queue.indexOf(queue[1]),3)
+focusWord(custom,queue[30],cards)
+assert.equal(custom.queue.indexOf(queue[0]),7)
+assert.equal(custom.queue.indexOf(queue[1]),3)
+console.log('Interval endpoints, collisions, list edits, short decks and undo OK')
+const saturated={queue:queue.slice(0,100),review:[],count:0,due:0}
+for(let i=0;i<32;i++)setWordStatus(saturated,queue[60+i],'review',()=>0)
+assert.deepEqual(saturated.queue.slice(20,52),queue.slice(60,92))
+assert.equal(new Set(saturated.queue).size,100)
+const fixedDeck={queue:queue.slice(0,60),review:[],count:0,due:0,interval:{min:1,max:1}}
+for(let i=0;i<50;i++){
+ const before=fixedDeck.queue.slice()
+ advance(fixedDeck,false,1000)
+ assert.equal(fixedDeck.queue[1],before[0])
+ assert.equal(fixedDeck.queue[0],before[1])
+}
+console.log('Full interval and fixed one-card gap OK')

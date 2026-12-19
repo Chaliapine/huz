@@ -95,6 +95,46 @@ function goal(){
  document.querySelectorAll('[data-goal]').forEach(b=>b.onclick=()=>{state.goal=+b.dataset.goal;save();progress();if(page==='stats')stats();dialog.close()})
 }
 $('goal').onclick=goal
+function intervalLabel(){
+ const {min,max}=state.interval
+ if(min!==max)return min+'–'+max+' слов'
+ const last=min%10,teens=min%100
+ return min+' '+(teens>=11&&teens<=14?'слов':last===1?'слово':last>=2&&last<=4?'слова':'слов')
+}
+function intervalSettings(){
+ const limit=cards.length-1
+ modal('Интервал повторов',
+  '<p>Сколько других слов показать перед повтором? После каждого «Повторить» или «Не знаю» приложение выбирает случайное число в этих границах.</p>'+
+  '<form id="intervalForm" novalidate><div class="intervalFields">'+
+  '<label>От<input id="intervalMin" type="number" min="1" max="'+limit+'" step="1" inputmode="numeric" required aria-describedby="intervalError"></label>'+
+  '<label>До<input id="intervalMax" type="number" min="1" max="'+limit+'" step="1" inputmode="numeric" required aria-describedby="intervalError"></label></div>'+
+  '<p id="intervalError" role="alert" hidden></p>'+
+  '<button type="button" class="link" id="resetInterval">По умолчанию · '+defaultInterval.min+'–'+defaultInterval.max+'</button>'+
+  '<p class="fine">Для постоянного интервала укажите одинаковые числа. Изменения действуют для новых повторов. Если слов осталось мало, карточка вернётся в конце очереди. Если все места в интервале заняты, выберем ближайшее свободное после него.</p>'+
+  '<button type="submit" class="primary">Сохранить</button></form>')
+ const low=$('intervalMin'),high=$('intervalMax'),error=$('intervalError')
+ function populate({min,max}){
+  low.value=String(min)
+  high.value=String(max)
+  error.hidden=true
+ }
+ populate(state.interval)
+ low.oninput=high.oninput=()=>{error.hidden=true}
+ $('resetInterval').onclick=()=>populate(defaultInterval)
+ $('intervalForm').onsubmit=e=>{
+   e.preventDefault()
+   const min=Number(low.value),max=Number(high.value)
+   if(!validInterval({min,max},limit)){
+     error.textContent=min>max&&max>=1?'Значение «До» должно быть не меньше «От».':'Введите целые числа от 1 до '+limit+'.'
+     error.hidden=false
+     return
+   }
+   state.interval={min,max}
+   save()
+   dialog.close()
+   if(page==='stats')stats()
+ }
+}
 function info(){
  const c=current()
  const example=page==='study'&&c?'<p><b>'+c.w+' · '+c.score+' / 1000</b><br>Башкирская форма встретилась '+c.n+' раз.'+(c.rn?' Русский перевод учтён в расчёте.':' Для этого перевода использована только башкирская частота.')+'</p>':''
@@ -107,7 +147,9 @@ function info(){
  '<h3>Примеры и лицензии</h3><p>Пояснения и примеры написаны для занятий. Каждая история показывает одно из значений слова. Тексты ещё требуют вычитки носителем башкирского языка.</p><p>Статьи сокращены. Авторы Викисловаря указаны в истории каждой статьи. Данные Викисловаря и FrequencyWords и их адаптации доступны по '+link('https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0')+'.</p>')
 }
 $('help').onclick=()=>{
- modal('Как заниматься','<p><b>Нажмите на карточку</b>, чтобы увидеть перевод и источник. Ещё одно нажатие вернёт пример.</p><p>Во вкладке «Список» нажмите на слово, чтобы сделать его текущим. Пропущенные слова останутся в занятиях. «Знаю» убирает слово, «Не знаю» ставит его в число ближайших карточек. Выбор уже знакомого слова возвращает его в занятия.</p><p><b>Влево · Знаю</b><br>Слово уйдёт из занятий. Вернуть его можно в словаре.</p><p><b>Вправо · Повторить</b><br>Карточка вернётся после пяти других. Если их меньше, она попадёт в конец очереди. Последнее слово вернётся через минуту.</p><p>Закладка сохраняет слово в избранном. Круглая кнопка между ответами отменяет последний свайп.</p><p>На компьютере используйте клавиши влево, вправо и пробел. Прогресс хранится только в этом браузере.</p><button class="link" id="more">Источники и частотность</button>')
+ if(!state)return
+ modal('Как заниматься','<p><b>Нажмите на карточку</b>, чтобы увидеть перевод и источник. Ещё одно нажатие вернёт пример.</p><p>Во вкладке «Список» нажмите на слово, чтобы сделать его текущим. Пропущенные слова останутся в занятиях. «Знаю» убирает слово, «Не знаю» назначает повтор с выбранным интервалом. Выбор уже знакомого слова возвращает его в занятия.</p><p><b>Влево · Знаю</b><br>Слово уйдёт из занятий. Вернуть его можно в словаре.</p><p><b>Вправо · Повторить</b><br>Интервал до повтора · <b>'+intervalLabel()+'</b>. Если других слов меньше, карточка попадёт в конец очереди. Последнее слово вернётся через минуту.<br><button class="link" id="helpInterval">Настроить повторы</button></p><p>Закладка сохраняет слово в избранном. Круглая кнопка между ответами отменяет последний свайп.</p><p>На компьютере используйте клавиши влево, вправо и пробел. Прогресс хранится только в этом браузере.</p><button class="link" id="more">Источники и частотность</button>')
+ $('helpInterval').onclick=intervalSettings
  $('more').onclick=info
 }
 function highlight(c){
@@ -213,7 +255,10 @@ document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{
 function stats(){
  day()
  const known=cards.length-state.queue.length
- $('stats').innerHTML='<h1>Прогресс</h1><div class="panel">Сегодня<br><b>'+state.count+' из '+state.goal+'</b><div class="track"><div style="width:'+Math.min(100,100*state.count/state.goal)+'%"></div></div><button class="link" id="edit">Изменить цель</button></div><div class="panel">Знаю<br><b>'+known+' из '+cards.length+'</b><div class="track"><div style="width:'+100*known/cards.length+'%"></div></div><p>Осталось в занятиях · '+state.queue.length+'<br>В избранном · '+state.saved.length+'</p></div><button class="link" id="details">Источники и частотность</button><button class="primary" id="resume">К карточкам</button>'
+ $('stats').innerHTML='<h1>Прогресс</h1><div class="panel">Сегодня<br><b>'+state.count+' из '+state.goal+'</b><div class="track"><div style="width:'+Math.min(100,100*state.count/state.goal)+'%"></div></div><button class="link" id="edit">Изменить цель</button></div>'+
+ '<button class="panel intervalPanel" id="editInterval"><span class="intervalIcon">'+icon('repeat')+'</span><span>Интервал повторов<br><b>'+intervalLabel()+'</b></span><span class="changeInterval">Изменить</span></button>'+
+ '<div class="panel">Знаю<br><b>'+known+' из '+cards.length+'</b><div class="track"><div style="width:'+100*known/cards.length+'%"></div></div><p>Осталось в занятиях · '+state.queue.length+'<br>В избранном · '+state.saved.length+'</p></div><button class="link" id="details">Источники и частотность</button><button class="primary" id="resume">К карточкам</button>'
+ $('editInterval').onclick=intervalSettings
  $('edit').onclick=goal;$('details').onclick=info;$('resume').onclick=()=>show('study')
 }
 function show(next){
@@ -355,6 +400,7 @@ async function start(){
  try{state=JSON.parse(localStorage.getItem(db))}catch{}
  state??={deckVersion:3,queue:cards.map(c=>c.w),saved:[],day:today(),goal:10,count:0,due:0}
  state.review??=[]
+ if(!validInterval(state.interval,cards.length-1))state.interval={...defaultInterval}
  if(state.deckVersion!==3){upgradeQueue(state,cards);save()}
  render()
 }

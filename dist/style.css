@@ -189,3 +189,13 @@ main{padding:clamp(12px,2.4svh,24px) 0 calc(82px + env(safe-area-inset-bottom))}
  .scene{height:60px}
  #definition,#examples{line-height:1.38}
 }
+.intervalPanel{display:flex;text-align:left;gap:14px;font-weight:400;padding:16px 18px}
+.intervalPanel>span:nth-child(2){flex:1}
+.intervalIcon{display:grid;place-items:center;flex:none;width:42px;height:42px;background:#edf4ff;border-radius:14px;color:var(--blue)}
+.changeInterval{font-weight:600;color:var(--blue)}
+.intervalFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.intervalFields label{font-weight:600;font-size:.94rem}
+.intervalFields input{margin-top:5px;border-radius:13px;font-size:1.18rem;padding:12px 14px;color:var(--ink);background:#f6f9ff}
+#intervalError{font-size:.92rem;color:#ae2630;margin:10px 0 0}
+#intervalForm .primary{margin-top:18px}
+@media(max-width:390px){.intervalPanel{padding:14px;gap:10px}.intervalIcon{display:none}}

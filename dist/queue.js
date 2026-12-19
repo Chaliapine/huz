@@ -1,15 +1,64 @@
-function advance(state,known,now){
- const [word,...queue]=state.queue;
+const defaultInterval = Object.freeze({min:20,max:50})
+
+function validInterval(range,limit){
+ return Number.isInteger(range?.min)&&Number.isInteger(range?.max)&&
+   range.min>=1&&range.min<=range.max&&range.max<=limit
+}
+
+// Queue positions count intervening cards. Reserve existing repeats so a new
+// one can't silently postpone earlier ones beyond the chosen upper bound.
+function arrangeQueue(s,order,{repeat,focus,random=Math.random}={}){
+ const pending=new Set(s.review)
+ const slots=Array(order.length).fill(null)
+ const fixed=[]
+ s.queue.forEach((word,index)=>{
+   if(pending.has(word)&&word!==repeat&&word!==focus)fixed.push({word,index})
+ })
+ let start=0
+ if(focus){slots[0]=focus;start=1}
+ // Pack only when a list edit removes a slot or the user explicitly jumps.
+ fixed.forEach(({word,index},i)=>{
+   const at=Math.max(start,Math.min(index,slots.length-fixed.length+i))
+   slots[at]=word
+   start=at+1
+ })
+ if(repeat){
+   const {min,max}=s.interval||defaultInterval
+   const last=slots.length-1,choices=[]
+   for(let i=Math.min(min,last);i<=Math.min(max,last);i++){
+     if(!slots[i])choices.push(i)
+   }
+   // A bulk list edit can reserve the entire window before any cards advance.
+   // Prefer the next free slot, or the end of a short deck.
+   let at=choices.length?choices[Math.floor(random()*choices.length)]:slots.indexOf(null,min)
+   if(at<0){
+     slots.splice(slots.lastIndexOf(null),1)
+     at=last
+   }
+   slots[at]=repeat
+ }
+ const ordinary=order.filter(w=>w!==focus&&!pending.has(w))
+ let i=0
+ return slots.map(w=>w??ordinary[i++])
+}
+
+function scheduleRepeat(s,word,random){
+ const order=s.queue.includes(word)?s.queue:[...s.queue,word]
+ s.review.push(word)
+ s.queue=arrangeQueue(s,order,{repeat:word,random})
+}
+
+function advance(state,known,now,random){
+ const [word,...queue]=state.queue
  if(!word)return
  state.undo={queue:state.queue,day:state.day,count:state.count,due:state.due,review:state.review||[]}
  state.review=(state.review||[]).filter(w=>w!==word)
  state.due=0
- if(!known){
-   state.review.push(word)
-   queue.splice(5,0,word)
-   if(queue.length===1)state.due=now+60000
- }
  state.queue=queue
+ if(!known){
+   scheduleRepeat(state,word,random)
+   if(!queue.length)state.due=now+60000
+ }
  state.count++
 }
 function undoLast(s){
@@ -54,21 +103,16 @@ function upgradeQueue(state,cards){
 }
 
 // A list edit changes mastery, not today's number of practice attempts.
-function setWordStatus(s,word,status){
+function setWordStatus(s,word,status,random){
  const known=status==='known'
  const active=s.queue.includes(word)
  if(known&&!active||!known&&s.review.includes(word))return false
  s.undo=null
  if(known){
-  s.queue=s.queue.filter(w=>w!==word)
   s.review=s.review.filter(w=>w!==word)
+  s.queue=arrangeQueue(s,s.queue.filter(w=>w!==word))
  }else{
-  s.review.push(word)
-  const index=s.queue.indexOf(word)
-  if(index<0||index>5){
-   if(index>=0)s.queue.splice(index,1)
-   s.queue.splice(5,0,word)
-  }
+  scheduleRepeat(s,word,random)
  }
  if(s.queue.length!==1||!active)s.due=0
  return true
@@ -81,7 +125,8 @@ function focusWord(s,word,cards){
  const active=new Set(s.queue)
  if(!active.has(word))s.review.push(word)
  active.add(word)
- s.queue=cards.slice(index).concat(cards.slice(0,index)).filter(c=>active.has(c.w)).map(c=>c.w)
+ const order=cards.slice(index).concat(cards.slice(0,index)).filter(c=>active.has(c.w)).map(c=>c.w)
+ s.queue=arrangeQueue(s,order,{focus:word})
  s.due=0
  s.undo=null
 }
