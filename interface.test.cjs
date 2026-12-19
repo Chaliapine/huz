@@ -323,25 +323,26 @@ async function test(){
  const backup=resumed.run('exportProgress(state,cards,lex)')
  const restore=data=>resumed.run('importProgress('+JSON.stringify(JSON.stringify(data))+',cards,lex)')
  assert.equal(restore(JSON.parse(backup)).facts.saved[0],'kurai')
- // Import a completed original deck. Only the new facts should appear,
- // including after undoing the last swipe or reloading local storage.
- const old=JSON.parse(backup)
- const originalIds=factIds.slice(0,51)
- const additions=factIds.slice(51)
- const previous=old.progress.facts
- Object.assign(previous,{ids:originalIds,topics:[],queue:[],review:[],due:0,
-  undo:{queue:['kurai'],review:['kurai'],due:0,count:1,day:previous.day}})
- const restored=restore(old).facts
- assert.deepEqual([...restored.queue],additions)
- assert.deepEqual([...restored.undo.queue],['kurai',...additions])
- assert.deepEqual([...restored.saved],['kurai'])
- const oldStore={...storage,data:JSON.stringify(old.progress)}
- const upgraded=boot(oldStore)
- await wait()
- assert.deepEqual([...upgraded.run('state.facts.queue')],additions)
- upgraded.el('undo').onclick()
- assert.deepEqual([...upgraded.run('state.facts.queue')],['kurai',...additions])
- assert.deepEqual([...upgraded.run('state.facts.review')],['kurai'])
+ // Completed earlier decks should get only the additions, even after undo or reload.
+ for(const previousSize of [51,264]){
+  const old=JSON.parse(backup)
+  const originalIds=factIds.slice(0,previousSize)
+  const additions=factIds.slice(previousSize)
+  const previous=old.progress.facts
+  Object.assign(previous,{ids:originalIds,topics:[],queue:[],review:[],due:0,
+   undo:{queue:['kurai'],review:['kurai'],due:0,count:1,day:previous.day}})
+  const restored=restore(old).facts
+  assert.deepEqual([...restored.queue],additions)
+  assert.deepEqual([...restored.undo.queue],['kurai',...additions])
+  assert.deepEqual([...restored.saved],['kurai'])
+  const oldStore={...storage,data:JSON.stringify(old.progress)}
+  const upgraded=boot(oldStore)
+  await wait()
+  assert.deepEqual([...upgraded.run('state.facts.queue')],additions)
+  upgraded.el('undo').onclick()
+  assert.deepEqual([...upgraded.run('state.facts.queue')],['kurai',...additions])
+  assert.deepEqual([...upgraded.run('state.facts.review')],['kurai'])
+ }
  for(const mutate of [s=>s.topics.push('bogus'),s=>s.queue.push(s.queue[0]),s=>s.saved.push('bad'),s=>s.undo.review.push('bad')]){
   const data=JSON.parse(backup)
   mutate(data.progress.facts)

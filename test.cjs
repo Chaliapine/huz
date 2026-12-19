@@ -244,7 +244,7 @@ console.log('Bilingual phrases and page references OK')
 
 const facts=require('./docs/facts.json')
 assert.equal(Object.keys(facts.topics).length,12)
-assert(facts.items.length>=264&&facts.items.length<=2000)
+assert(facts.items.length>=354&&facts.items.length<=2000)
 for(const field of ['q','title','ba','ru']){
  const values=facts.items.map(f=>f[field].trim().normalize('NFC').toLowerCase())
  assert.equal(new Set(values).size,values.length,'Duplicate fact '+field)

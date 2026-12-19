@@ -2,7 +2,7 @@
 // asset requires bumping the cache revision before publishing.
 const root=new URL(self.registration.scope)
 const prefix='huz-offline:'+root.pathname+':'
-const cacheName=prefix+'v7'
+const cacheName=prefix+'v8'
 const files=['./','manifest.webmanifest','style.css','app.js','queue.js','gestures.js',
  'backup.js','facts.js','facts.json','cards.json','lex.json','books.json','phrases.json','icon.png','icon-512.png','logo.svg','ural.svg',
  'steppe.svg','noto-serif-ba.woff','OFL.txt']
