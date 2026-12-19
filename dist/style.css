@@ -199,3 +199,19 @@ main{padding:clamp(12px,2.4svh,24px) 0 calc(82px + env(safe-area-inset-bottom))}
 #intervalError{font-size:.92rem;color:#ae2630;margin:10px 0 0}
 #intervalForm .primary{margin-top:18px}
 @media(max-width:390px){.intervalPanel{padding:14px;gap:10px}.intervalIcon{display:none}}
+
+/* The two faces share a grid cell. Keep even a two-example back compact. */
+#phrases{width:100%;max-width:415px;overflow-wrap:anywhere}
+.phraseList{list-style:none;padding:0;margin:6px 0 0;line-height:1.37;font-size:1.05rem;text-wrap:balance;color:var(--text)}
+.phraseList li+li{margin-top:8px}
+.phraseList b,.phraseSources b{color:var(--ink);font-weight:650}
+.phraseSources a{margin-top:6px}
+#back:has(#phrases:not([hidden])) #original{margin-top:3px;font-size:1.27rem}
+#phrases:not([hidden])+#refs{margin-top:11px;font-size:.84rem;gap:1px}
+#phrases:not([hidden])+#refs>a{padding:6px 0 9px}
+@media(max-width:680px){
+ .phraseList{font-size:1rem}
+ #translation svg{right:-26px;width:20px}
+ #phrases .caption{margin-top:9px}
+ #phrases:not([hidden])+#refs{font-size:.8rem;margin-top:9px}
+}

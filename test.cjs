@@ -219,3 +219,25 @@ for(let i=0;i<50;i++){
  assert.equal(fixedDeck.queue[0],before[1])
 }
 console.log('Full interval and fixed one-card gap OK')
+
+const phrases=require('./dist/phrases.json')
+assert(Object.keys(phrases).length>=2500)
+for(const [w,rows] of Object.entries(phrases)){
+ assert(cards.some(c=>c.w===w),w)
+ assert(rows.length>=1&&rows.length<=2,w)
+ assert.equal(new Set(rows.map(r=>r[0])).size,rows.length,w)
+ assert.equal(new Set(rows.map(r=>r[1])).size,rows.length,w)
+ for(const [ba,ru,k,n,p] of rows){
+  assert(ba.split(' ').length>=2 && ru.trim(),w)
+  assert(!/[a-z<>]/i.test(ba+ru),w)
+  assert(['ba','rb1','rb2'].includes(k))
+  assert(Number.isInteger(p)&&p>0&&p<=books[k].pages)
+  assert.equal(n,k==='ba'?p-17-(p>82?2:0)-(p>542?2:0):p)
+ }
+}
+assert.deepEqual(phrases['ара-тирә'],[
+ ['ара-тирә йыйылышып алыу','собираться изредка, иногда','ba',40,57],
+ ['ара-тирә килеп йөрөү','приходить время от времени','ba',40,57]
+])
+assert(phrases['китап'].some(([ba,ru])=>ba==='китап уҡыу'&&ru==='читать книгу'))
+console.log('Bilingual phrases and page references OK')

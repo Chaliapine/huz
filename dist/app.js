@@ -20,7 +20,7 @@ function icon(k){return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"
 document.querySelectorAll('i').forEach(el=>el.outerHTML=icon(el.dataset.icon))
 const today=()=>new Date().toDateString()
 const db='huz-v1',dialog=document.querySelector('dialog'),card=$('card')
-let cards,lex,library,map,state,page='study',filter='all',busy=false,timer,toastId
+let cards,lex,library,phrases,map,state,page='study',filter='all',busy=false,timer,toastId
 const escapeText=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const link=(url,title)=>'<a target="_blank" rel="noopener" href="'+url+'">'+title+'</a>'
 const wiki=w=>link('https://ru.wiktionary.org/wiki/'+encodeURIComponent(w)+'#Башкирский','Викисловарь')
@@ -49,13 +49,23 @@ function evidence([key,print,pdf,kind,gloss,form]){
  if(kind==='text')return 'Только упоминание в тексте'
  return 'Слово найдено · перевод не подтверждён'
 }
+function phraseList(w,withSources=false){
+ const pairs=phrases[w]
+ if(!pairs?.length)return ''
+ const rows=pairs.map(([ba,ru,...ref])=>{
+  const source=withSources?bookLink(ref)+'<small>PDF, стр. '+ref[2]+'</small>':''
+  return '<li><b lang="ba">'+escapeText(ba)+'</b> — '+escapeText(ru)+source+'</li>'
+ }).join('')
+ const heading=withSources?'<h3>Словосочетания</h3>':'<span class="caption">Словосочетания</span>'
+ return heading+'<ul class="'+(withSources?'citations phraseSources':'phraseList')+'">'+rows+'</ul>'
+}
 function bookDetails(w){
  const c=map.get(w),rows=library.refs[w]||[]
  const notes=rows.map(r=>{
   const [key,print,pdf]=r,b=library.books[key]
   return '<li>'+bookLink(r)+'<small>'+(b.editor?b.editor+' · ':'')+(b.letters?b.letters+' · ':'')+'PDF, стр. '+pdf+'</small><div>'+evidence(r)+'</div></li>'
  }).join('')
- return '<h3>Сверка с книгами</h3>'+(notes?'<ul class="citations">'+notes+'</ul><p class="fine">Сверка по тексту книг автоматическая, отдельные статьи проверены по сканам. Совпадение относится к указанным словам. У омонимов значение может отличаться. Если PDF открылся с начала, перейдите к указанной странице файла.</p>':'<p>В проверенных книгах страницу для этого слова найти не удалось. Перевод требует проверки.</p>')+
+ return phraseList(w,true)+'<h3>Сверка с книгами</h3>'+(notes?'<ul class="citations">'+notes+'</ul><p class="fine">Сверка по тексту книг автоматическая, отдельные статьи проверены по сканам. Совпадение относится к указанным словам. У омонимов значение может отличаться. Если PDF открылся с начала, перейдите к указанной странице файла.</p>':'<p>В проверенных книгах страницу для этого слова найти не удалось. Перевод требует проверки.</p>')+
  '<h3>Откуда взяты данные</h3><p>Перевод · '+(c?refs(c):wiki(w))+(c&&c.sources.some(k=>k==='ba'||k==='ru')?'<br>Печатный первоисточник базы bashkort.db неизвестен.':'')+(c?'<br>Пояснение · учебное<br>Примеры · '+(c.cv?link(corpus,'Common Voice'):'учебные'):'')+'</p>'
 }
 function cardSources(c){
@@ -148,7 +158,7 @@ function info(){
 }
 $('help').onclick=()=>{
  if(!state)return
- modal('Как заниматься','<p><b>Нажмите на карточку</b>, чтобы увидеть перевод и источник. Ещё одно нажатие вернёт пример.</p><p>Во вкладке «Список» нажмите на слово, чтобы сделать его текущим. Пропущенные слова останутся в занятиях. «Знаю» убирает слово, «Не знаю» назначает повтор с выбранным интервалом. Выбор уже знакомого слова возвращает его в занятия.</p><p><b>Влево · Знаю</b><br>Слово уйдёт из занятий. Вернуть его можно в словаре.</p><p><b>Вправо · Повторить</b><br>Интервал до повтора · <b>'+intervalLabel()+'</b>. Если других слов меньше, карточка попадёт в конец очереди. Последнее слово вернётся через минуту.<br><button class="link" id="helpInterval">Настроить повторы</button></p><p>Закладка сохраняет слово в избранном. Круглая кнопка между ответами отменяет последний свайп.</p><p>На компьютере используйте клавиши влево, вправо и пробел. Прогресс хранится только в этом браузере.</p><button class="link" id="more">Источники и частотность</button>')
+ modal('Как заниматься','<p><b>Нажмите на карточку</b>, чтобы увидеть перевод. Если в словарях нашлись подходящие сочетания, они появятся под словом. Страницы для каждого сочетания есть в разделе «Все источники». Ещё одно нажатие на карточку вернёт пример.</p><p>Во вкладке «Список» нажмите на слово, чтобы сделать его текущим. Пропущенные слова останутся в занятиях. «Знаю» убирает слово, «Не знаю» назначает повтор с выбранным интервалом. Выбор уже знакомого слова возвращает его в занятия.</p><p><b>Влево · Знаю</b><br>Слово уйдёт из занятий. Вернуть его можно в словаре.</p><p><b>Вправо · Повторить</b><br>Интервал до повтора · <b>'+intervalLabel()+'</b>. Если других слов меньше, карточка попадёт в конец очереди. Последнее слово вернётся через минуту.<br><button class="link" id="helpInterval">Настроить повторы</button></p><p>Закладка сохраняет слово в избранном. Круглая кнопка между ответами отменяет последний свайп.</p><p>На компьютере используйте клавиши влево, вправо и пробел. Прогресс хранится только в этом браузере.</p><button class="link" id="more">Источники и частотность</button>')
  $('helpInterval').onclick=intervalSettings
  $('more').onclick=info
 }
@@ -189,6 +199,8 @@ function render(){
  card.offsetWidth;turn.style.transition=''
  card.querySelector('.meta').hidden=!ready
  $('word').hidden=$('examples').hidden=$('explanationLabel').hidden=$('exampleLabel').hidden=!ready
+ $('phrases').innerHTML=ready?phraseList(c.w):''
+ $('phrases').hidden=!ready||!phrases[c.w]?.length
  document.querySelector('.hint').innerHTML=ready?icon('tap')+'Нажмите на карточку, чтобы увидеть перевод':''
  if(!ready){
   $('definition').innerHTML=c?'<b>Время для паузы</b><br>Последнее слово вернётся через минуту.':'<b>Все слова пройдены!</b><br>В словаре можно вернуть слова для повторения.'
@@ -392,7 +404,8 @@ rows.onclick=e=>{
 }
 
 async function start(){
- [cards,lex,library]=await Promise.all(['cards','lex','books'].map(name=>fetch(name+'.json').then(r=>r.json())))
+ const load=name=>fetch(name+'.json').then(r=>r.json())
+ ;[cards,lex,library,phrases]=await Promise.all([load('cards'),load('lex'),load('books'),load('phrases').catch(()=>({}))])
  map=new Map(cards.map(c=>[c.w,c]))
  const included=new Set(lex.map(r=>r[0]))
  for(const c of cards)if(!included.has(c.w))lex.push([c.w,c.t,c.score])
