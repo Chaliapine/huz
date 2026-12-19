@@ -2,9 +2,10 @@
 // asset requires bumping the cache revision before publishing.
 const root=new URL(self.registration.scope)
 const prefix='huz-offline:'+root.pathname+':'
-const cacheName=prefix+'v3'
+const cacheName=prefix+'v4'
 const files=['./','manifest.webmanifest','style.css','app.js','queue.js','gestures.js',
- 'backup.js','facts.js','facts.json','cards.json','lex.json','books.json','phrases.json','icon.png','icon-512.png','logo.svg','ural.svg']
+ 'backup.js','facts.js','facts.json','cards.json','lex.json','books.json','phrases.json','icon.png','icon-512.png','logo.svg','ural.svg',
+ 'steppe.svg','noto-serif-ba.woff','OFL.txt']
 const assets=new Set(files.map(path=>new URL(path,root).href))
 const index=new URL('index.html',root)
 self.addEventListener('install',event=>{

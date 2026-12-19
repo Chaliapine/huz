@@ -30,7 +30,7 @@ main{width:min(514px,calc(100% - 32px));margin:auto;padding:clamp(24px,5vh,64px)
 .deck{position:relative;isolation:isolate;perspective:1500px;margin-bottom:35px}
 .deck:before,.deck:after{content:"";position:absolute;inset:0 14px -9px;background:#fff;border:1px solid #d5e0f1;border-radius:29px;z-index:-1;box-shadow:0 7px 14px #253c6f0a}
 .deck:before{inset:0 29px -17px;z-index:-2;background:#f7fbff}
-#card{position:relative;display:flex;flex-direction:column;background:white;border-radius:30px;overflow:hidden;min-height:clamp(425px,57svh,545px);box-shadow:0 12px 38px #204a8c14,0 1px 5px #2849810d;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;transition:transform .28s,opacity .23s;cursor:grab}
+#card{position:relative;display:flex;flex-direction:column;background:white;border-radius:30px;overflow:hidden;min-height:clamp(522px,58svh,545px);box-shadow:0 12px 38px #204a8c14,0 1px 5px #2849810d;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;transition:transform .28s,opacity .23s;cursor:grab}
 .meta{margin:18px 22px 0 25px;z-index:2}
 #freq{color:var(--blue);font-size:.875rem;gap:7px;background:#edf4ff;padding:7px 11px;border-radius:30px;font-weight:700}
 #freq span{font-weight:500;color:#5676ad}
@@ -85,7 +85,7 @@ nav button{font-size:.8rem;flex-direction:column;gap:4px;flex:1;padding:4px 0}
 nav .active{background:none}
 main{padding:clamp(12px,2.4svh,24px) 0 calc(82px + env(safe-area-inset-bottom))}
 .goal{margin-bottom:15px}.track{height:6px;margin-top:6px}
-#card{min-height:clamp(348px,53svh,510px);border-radius:24px}
+#card{min-height:clamp(385px,56svh,530px);border-radius:24px}
 .meta{margin:12px 12px 0 17px}
 #freq{font-size:.8125rem;padding:6px 10px}
 .scene{height:clamp(82px,14svh,145px)}
@@ -98,7 +98,7 @@ main{padding:clamp(12px,2.4svh,24px) 0 calc(82px + env(safe-area-inset-bottom))}
 .hint{font-size:.8rem;margin-top:16px}
 .deck{margin-bottom:30px}
 }
-@media(max-height:760px){main{padding-top:12px}.hint{margin-top:13px}.goal{margin-bottom:12px}.deck{margin-bottom:27px}.scene{height:105px}#card{min-height:340px}.meta{margin-top:8px}.word{font-size:3rem}.definition,#examples{font-size:1rem}.actions button:not(.round){height:49px}}
+@media(max-height:760px){main{padding-top:12px}.hint{margin-top:13px}.goal{margin-bottom:12px}.deck{margin-bottom:27px}.scene{height:105px}#card{min-height:clamp(394px,56.35svh,420px)}.meta{margin-top:8px}.word{font-size:3rem}.definition,#examples{font-size:1rem}.actions button:not(.round){height:49px}}
 @media(max-width:360px){.actions button:not(.round){font-size:.9rem}.actions{gap:5px}.actions svg{width:18px}.hint{font-size:.77rem}.tabs button{padding:9px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #card{container-type:inline-size}
@@ -234,16 +234,8 @@ main{padding:clamp(12px,2.4svh,24px) 0 calc(82px + env(safe-area-inset-bottom))}
 #decks{display:flex;flex:none;gap:3px;padding:4px;width:min(100%,304px);margin:0 auto 20px;background:#e1eaf9;border-radius:16px}
 #decks button{flex:1;min-height:38px;border-radius:12px;font-size:.96rem;color:#4a6080}
 #decks [aria-pressed=true]{color:var(--blue);background:white;box-shadow:0 2px 6px #19336318}
-#topics{font-size:.9rem;color:var(--blue);gap:6px;min-height:34px}
+#topics{font-size:.9rem;color:var(--blue);gap:6px;min-height:30px}
 #topics svg{width:18px}
-#factTopic{font-size:.87rem;font-weight:650;color:#2354b8;background:#edf4ff;padding:7px 12px;border-radius:16px}
-.factCard .face,.factCard #front{align-items:flex-start;text-align:left;padding:8px 6.5%}
-.factCard #word,.factCard #translation{font-size:clamp(1.3rem,6.35cqw,1.98rem);line-height:1.16;letter-spacing:-.025em;text-align:left;max-width:90%;text-wrap:balance}
-.factCard #definition,.factCard #original{margin:14px 0 0;max-width:none;font-size:clamp(1rem,4.6cqw,1.19rem);line-height:1.47;color:var(--text);text-wrap:pretty}
-.factCard .scene{height:clamp(58px,10svh,118px)}
-.factCard #refs{justify-items:start;text-wrap:pretty;margin-top:12px;gap:0}
-.factCard #refs a,.factLinks a{display:flex;align-items:center;gap:8px;font-size:.86rem;line-height:1.4;padding:7px 0}
-.factCard #refs svg,.factLinks svg{width:17px;height:17px}
 #topicList label{display:flex;align-items:center;gap:12px;min-height:44px;border-bottom:1px solid var(--line);cursor:pointer}
 #topicList input{width:20px;height:20px;flex-shrink:0;margin:0;accent-color:var(--blue)}
 #topicList small{margin-left:auto;color:var(--muted)}
@@ -253,14 +245,10 @@ main{padding:clamp(12px,2.4svh,24px) 0 calc(82px + env(safe-area-inset-bottom))}
 #factRows strong{font-size:1.07rem;margin:3px 0}
 @media(min-width:681px){
  main:has(#decks:not([hidden])){padding-top:clamp(12px,2.4vh,30px)}
- #card.factCard{min-height:clamp(440px,54svh,570px)}
 }
 @media(max-width:680px){
  #decks{position:absolute;top:calc(8px + env(safe-area-inset-top));left:53%;transform:translateX(-50%);background:#edf3fd;width:min(47%,204px);margin:0}
  #decks button{min-height:36px;font-size:.9rem}
- .factCard #refs a{font-size:.81rem}
- .factCard #definition,.factCard #original{margin-top:12px}
- #factTopic{font-size:.8rem}
 }
 @media(max-width:360px){
  .top{padding:0 10px}
@@ -269,20 +257,115 @@ main{padding:clamp(12px,2.4svh,24px) 0 calc(82px + env(safe-area-inset-bottom))}
  .goal b{font-size:.93rem;gap:4px}
  #topics{font-size:.82rem}
 }
-@media(max-height:740px){
- .factCard .scene{height:50px}
- .factCard #definition,.factCard #original{font-size:1rem;line-height:1.4}
+
+/* The reading deck uses the same card frame and controls as vocabulary. */
+@font-face{font-family:Reading;src:url(noto-serif-ba.woff) format("woff");font-weight:700;font-display:swap}
+:root:has(.factTheme){background:#eff7f3}
+.factTheme{
+ color:var(--ink);--ink:#133e39;--text:#2c4946;--muted:#55746f;--blue:#007b69;--line:#d3e6df;
+ background:radial-gradient(ellipse at 50% 45%,#dcefe6,transparent 73%),#eff7f3
 }
-@media(max-width:680px) and (max-height:820px){
- .factCard .scene{height:clamp(36px,calc(28svh - 150px),78px)}
- .factCard .face,.factCard #front{padding:4px 5.5%}
- .factCard #refs{margin-top:7px}
- .factCard #definition,.factCard #original{margin-top:10px;font-size:1rem;line-height:1.43}
+.factTheme header,.factTheme nav{border-color:var(--line)}
+.factTheme .brand img{filter:hue-rotate(-59deg) saturate(.76) brightness(.77)}
+.factTheme #decks,.factTheme .track{background:#dceee7}
+.factTheme #decks button,.factTheme #help,.factTheme #goal,.factTheme #mark,.factTheme nav button{color:#55746f}
+.factTheme #decks [aria-pressed=true]{background:var(--blue);color:white}
+.factTheme nav .active,.factTheme #mark.on,.factTheme .tabs .active{color:var(--blue)}
+.factTheme .tabs .active,.factTheme #mark:hover,.factTheme .round:hover{background:#e2f2eb}
+@media(min-width:681px){.factTheme nav .active,.factTheme nav button:hover{background:#e2f2eb;color:var(--blue)}}
+.factTheme .deck:before,.factTheme .deck:after{border-color:#cddfd6;box-shadow:0 6px 12px #1642330b}
+.factTheme .deck:before{background:#f9fff9}
+.factTheme #card{background:#fffefa;box-shadow:0 10px 32px #16493417,0 1px 5px #25493410}
+.factTheme #known{background:#d8f1e8;border-color:#a6ddca;color:#076653}
+.factTheme #later,.factTheme #feedback.right{background:#007b69;box-shadow:0 6px 12px #07755f24}
+.factTheme #feedback.left{background:#215544}
+.factTheme #undo{border-color:var(--line);color:#53766d}
+.factTheme .rank{color:var(--muted)}
+.factTheme .entry{border-color:var(--line)}
+.factTheme .entry strong{font-family:Reading,Georgia,serif}
+#factTopic{display:flex;align-items:center;gap:7px;font-size:.85rem;font-weight:650;color:#066b58;background:#e6f4eb;padding:7px 12px;border-radius:20px}
+#factTopic svg{width:17px;height:17px}
+.factCard .scene{display:none}
+.factCard .face,.factCard #front{--edge:6cqw;justify-content:flex-start;padding:clamp(7px,2.4cqw,14px) var(--edge) 0}
+.factCard #word,.factCard #translation{
+ font:700 clamp(1.34rem,6.65cqw,1.98rem)/1.19 Reading,Georgia,serif;
+ letter-spacing:-.025em;max-width:100%;text-wrap:balance;color:var(--ink)
 }
-@media(max-width:680px) and (max-height:710px){
- .factCard .scene{display:none}
- .factCard .face,.factCard #front{padding-bottom:14px}
- .factCard #word,.factCard #translation{font-size:1.23rem}
- .factCard #definition,.factCard #original{line-height:1.36}
- .factCard #refs a{padding:5px 0}
+.factCard .word:after{
+ content:"";display:block;width:130px;height:16px;margin:12px auto;
+ background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 16'%3E%3Cpath d='M0 8h42m46 0h42' stroke='%23dfc489'/%3E%3Cpath fill='%23c78b28' d='m65 0 8 8-8 8-8-8Zm-3 8 3 3 3-3-3-3Z M51 4l4 4-4 4-4-4Zm28 0 4 4-4 4-4-4Z' fill-rule='evenodd'/%3E%3C/svg%3E")
+}
+.factCard #definition,.factCard #original{
+ text-align:left;text-wrap:pretty;max-width:none;width:100%;color:var(--text);margin:0;
+ font-size:clamp(1rem,4.45cqw,1.18rem);line-height:1.44
+}
+.factCard p span,.reading span{display:block}
+.factCard p span+span,.reading span+span{margin-top:.65em}
+.factCard p strong,.reading strong{color:#007361;font-weight:700}
+.factCard #front:after{
+ content:"";flex:1 0 54px;max-height:34cqw;width:100cqw;
+ background:linear-gradient(#fffefa,transparent 16px),url(steppe.svg) center 60% / 100% max(100%,24cqw) no-repeat;
+ margin-top:6px
+}
+.factCard .face:before{content:"";flex:1 0 0;max-height:3cqw;margin-top:auto}
+.factCard #back{padding-bottom:var(--edge)}
+.factCard #back:before{max-height:6cqw}
+.factCard #back #original{margin-bottom:auto}
+.factCard #word.longTitle,.factCard #translation.longTitle{font-size:clamp(1.23rem,5.84cqw,1.8rem)}
+.factCard #refs{align-self:stretch;justify-items:stretch;gap:0;background:#eaf5ee;border-radius:14px;margin:14px 0 0;padding:0 12px;text-align:left;text-wrap:pretty}
+.factCard #refs a{color:#056555;text-decoration:none;min-height:44px}
+.factCard #refs a+a{border-top:1px solid #cce3d8}
+.factCard #refs a:after{content:"";margin-left:auto;width:14px;height:14px;flex-shrink:0;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' stroke='%23056555' stroke-width='1.7' fill='none'%3E%3Cpath d='M3 13 13 3M4 3h9v9'/%3E%3C/svg%3E")}
+.factCard #refs a,.factLinks a{display:flex;align-items:center;gap:7px;font-size:.85rem;line-height:1.38;padding:6px 0}
+.factCard #refs svg,.factLinks svg{width:16px;height:16px}
+.factCard .word[hidden]~#definition{text-align:center}
+@media(max-width:680px){
+ #factTopic{font-size:.8rem}
+ .factCard #refs a{font-size:.8rem}
+ .factCard #definition,.factCard #original{font-size:clamp(1rem,4.45cqw,1.08rem)}
+ .factCard .word:after{margin:10px auto;height:14px}
+}
+@media(max-width:680px) and (max-height:830px){
+ .factCard .face,.factCard #front{--edge:5.5cqw;padding-top:5px}
+ .factCard #definition,.factCard #original{line-height:1.39}
+ .factCard .word:after{margin:8px auto;height:12px}
+ .factCard #back{padding-bottom:14px}
+ .factCard #refs{margin-top:8px}
+}
+@media(max-width:680px){
+ .factCard #back:has(#refs a+a){padding:4px 5% 12px}
+ .factCard #back:has(#refs a+a) #original{line-height:1.36}
+ .factCard #refs:has(a+a){margin-top:8px}
+ .factCard #refs:has(a+a) a{min-height:37px;line-height:1.26;padding:4px 0}
+}
+@media(max-width:680px) and (max-height:760px){
+ .factCard .face,.factCard #front{--edge:5cqw;padding-top:4px}
+ .factCard #word,.factCard #translation{font-size:1.25rem}
+ .factCard #definition,.factCard #original{font-size:.95rem;line-height:1.34}
+ .factCard .word:after{margin:7px auto;height:12px}
+ .factCard #front:after{flex-basis:40px}
+ .factCard #back{padding-bottom:12px}
+ .factCard #refs{margin-top:8px}
+ .factCard #refs a,.factCard #refs:has(a+a) a{min-height:34px;padding:4px 0}
+ .factCard #refs:has(a+a) svg{display:none}
+ .factCard p span+span{margin-top:.5em}
+ .factCard #word.longTitle,.factCard #translation.longTitle{font-size:1.14rem}
+}
+@media(max-width:359px){
+ #card{min-height:435px}
+}
+@media(min-width:681px) and (max-height:845px){
+ .top{height:64px}
+ main:has(#decks:not([hidden])){padding-top:12px}
+ #decks{margin-bottom:10px}
+ .goal{margin-bottom:12px}
+ .track{margin-top:5px}
+ #card{min-height:470px}
+ .meta{margin-top:10px}
+ .deck{margin-bottom:26px}
+ .actions button:not(.round){height:51px}
+ .scene{height:104px}
+ .factCard #word,.factCard #translation{font-size:1.65rem}
+ .factCard #definition,.factCard #original{font-size:1.08rem;line-height:1.4}
+ .factCard #back{padding-bottom:16px}
 }

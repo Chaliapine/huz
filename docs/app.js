@@ -201,6 +201,7 @@ $('mark').onclick=()=>{if(busy||!current())return;toggle(activeId(),activeDeck()
 $('freq').onclick=info
 const cancelGesture=bindCardGestures(card,()=>page==='study'&&state&&!busy&&!$('later').disabled&&!!current(),flip,choose)
 function deckButtons(){
+ document.body.classList.toggle('factTheme',inFacts()&&(page==='browse'||page==='study'))
  $('wordsTab').setAttribute('aria-pressed',!inFacts())
  $('factsTab').setAttribute('aria-pressed',inFacts())
 }
@@ -222,6 +223,7 @@ function render(){
  $('front').inert=false;$('back').inert=true
  card.offsetWidth;turn.style.transition=''
  card.querySelector('.meta').hidden=!ready
+ $('back').hidden=!ready
  $('word').hidden=!ready
  $('examples').hidden=$('explanationLabel').hidden=$('exampleLabel').hidden=fact||!ready
  $('phrases').innerHTML=ready&&!fact?phraseList(c.w):''
@@ -378,11 +380,11 @@ function show(next){
  $('decks').hidden=next!=='browse'&&next!=='study'
  document.body.classList.toggle('browsing',next==='browse'&&!browseFacts)
  page=next
+ deckButtons()
  document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==(browseFacts?'factBrowse':page))
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page))
  if(browseFacts)factList()
  else if(page==='browse')openBrowser()
- if(page==='browse')deckButtons()
  if(page==='study')render()
  if(page==='stats')stats()
  if(page==='dict')list()

@@ -256,7 +256,20 @@ async function test(){
  run("show('study')")
  el('factsTab').onclick()
  assert.equal(run('activeId()'),'kurai')
- assert.match(el('definition').textContent,/Ҡурайсыға/)
+ assert.match(el('definition').innerHTML,/Ҡурайсыға/)
+ assert.match(el('definition').innerHTML,/<strong>көпшәнең артҡы яғында<\/strong>/)
+ assert.match(el('original').innerHTML,/<strong>на обратной стороне трубки<\/strong>/)
+ assert(run('document.body.classList.contains("factTheme")'))
+ assert.equal(run('factText')('**<x>** & "'),'<span><strong>&lt;x&gt;</strong> &amp; "</span>')
+ for(const f of require('./docs/facts.json').items){
+  assert(run('topicIcons')[f.topic],f.topic)
+  for(const value of [f.ba,f.ru]){
+   const html=run('factText')(value)
+   assert.equal(html.split('<span>').length,3,f.id)
+   assert.equal(html.split('<strong>').length,2,f.id)
+   assert(!html.includes('**'),f.id)
+  }
+ }
  assert(el('phrases').hidden&&el('freq').hidden)
  start('definition');end(0,0,50)
  assert(flipped())
@@ -280,6 +293,7 @@ async function test(){
  assert(!run('state.facts.queue.includes("kurai")'))
  assert.equal(run('activeId()'),'reef')
  el('wordsTab').onclick()
+ assert(!run('document.body.classList.contains("factTheme")'))
  assert.equal(run('JSON.stringify({...state,facts:undefined,interval:undefined})'),words)
  assert(!el('freq').hidden)
  el('factsTab').onclick()
