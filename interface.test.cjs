@@ -38,7 +38,7 @@ function boot(storage){
   fetch:async f=>({json:()=>JSON.parse(fs.readFileSync('dist/'+f))}),
   getComputedStyle:()=>({fontSize:'16px'}),localStorage:storage,setTimeout,clearTimeout
  })
- for(const f of ['queue','gestures','app'])vm.runInContext(fs.readFileSync('dist/'+f+'.js','utf8'),ctx)
+ for(const f of ['queue','gestures','backup','app'])vm.runInContext(fs.readFileSync('dist/'+f+'.js','utf8'),ctx)
  return {el:element,run:code=>vm.runInContext(code,ctx)}
 }
 const wait=()=>new Promise(r=>setTimeout(r,15))
@@ -208,6 +208,50 @@ async function test(){
  assert.equal(again.run('state.review[0]'),cards[1049].w)
  assert.equal(again.run('state.queue.length'),cards.length-1)
  assert.equal(again.run('state.count'),1)
+ // Restore in a second browser, including a dictionary-only bookmark.
+ const source=boot({getItem(){},setItem(){}})
+ await wait()
+ source.run(`state.interval={min:4,max:9};state.goal=20
+  state.saved=[cards[0].w,lex.find(([w])=>!map.has(w))[0]]
+  advance(state,true,Date.now());advance(state,false,Date.now());`)
+ const json=source.run('exportProgress(state,cards,lex)')
+ const file={size:json.length,text:async()=>json}
+ const destStorage={getItem(){return this.data},setItem(k,data){if(this.full)throw Error('quota');this.data=data}}
+ const dest=boot(destStorage)
+ await wait()
+ dest.run("show('stats')")
+ const original=dest.run('JSON.stringify(state)')
+ for(const mutate of [
+  b=>b.version++,b=>b.size++,b=>b.progress.interval.max=0,
+  b=>b.progress.queue.push(b.progress.queue[0]),b=>b.progress.queue[0]='<invalid>',
+  b=>b.progress.review.push(cards[0].w),b=>b.progress.saved.push('unknown'),
+  b=>b.progress.undo.count=-1,b=>b.progress.goal='<bad>',b=>b.progress.day='invalid'
+ ]){
+  const b=JSON.parse(json);mutate(b)
+  assert.throws(()=>dest.run('importProgress('+JSON.stringify(JSON.stringify(b))+',cards,lex)'))
+ }
+ const open=async f=>dest.run('previewProgress')(f)
+ for(const f of [{text:async()=>'{bad'},{...file,size:3000000}]){
+  await open(f)
+  assert.equal(dest.el('modalTitle').textContent,'Импорт не выполнен')
+  dest.el('close').onclick()
+ }
+ await open(file)
+ dest.el('cancelRestore').onclick()
+ assert.equal(dest.run('JSON.stringify(state)'),original)
+ await open(file)
+ destStorage.full=true
+ dest.el('restore').onclick()
+ assert.equal(dest.el('restoreError').hidden,false)
+ assert.equal(dest.run('JSON.stringify(state)'),original)
+ destStorage.full=false
+ dest.el('restore').onclick()
+ const copy=boot(destStorage)
+ await wait()
+ assert.deepEqual(JSON.parse(copy.run('JSON.stringify(state)')),JSON.parse(json).progress)
+ copy.run('undoLast(state)')
+ assert.equal(copy.run('state.queue[0]'),cards[1].w)
+ console.log('Backup, reload, validation, cancel, storage failure and undo OK')
  console.log('Tap, touch, mouse, navigation, list rendering and reload OK')
 }
 test().catch(err=>{console.error(err);process.exitCode=1})

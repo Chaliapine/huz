@@ -1,5 +1,7 @@
 const $=id=>document.getElementById(id)
 const shapes={
+ download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
+ upload:'<path d="M12 15V3m-5 5 5-5 5 5M4 16v4h16v-4"/>',
  browse:'<path d="M9 5h12M9 12h12M9 19h12"/><path stroke-width="3" d="M3 5h.2M3 12h.2M3 19h.2"/>',
  locate:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>',
  cards:'<rect x="7" y="5" width="13" height="16" rx="2.5" transform="rotate(10 13 13)"/><path d="M4 17 2 6q-.2-2 2-2.5l8-1.3"/>',
@@ -158,7 +160,7 @@ function info(){
 }
 $('help').onclick=()=>{
  if(!state)return
- modal('Как заниматься','<p><b>Нажмите на карточку</b>, чтобы увидеть перевод. Если в словарях нашлись подходящие сочетания, они появятся под словом. Страницы для каждого сочетания есть в разделе «Все источники». Ещё одно нажатие на карточку вернёт пример.</p><p>Во вкладке «Список» нажмите на слово, чтобы сделать его текущим. Пропущенные слова останутся в занятиях. «Знаю» убирает слово, «Не знаю» назначает повтор с выбранным интервалом. Выбор уже знакомого слова возвращает его в занятия.</p><p><b>Влево · Знаю</b><br>Слово уйдёт из занятий. Вернуть его можно в словаре.</p><p><b>Вправо · Повторить</b><br>Интервал до повтора · <b>'+intervalLabel()+'</b>. Если других слов меньше, карточка попадёт в конец очереди. Последнее слово вернётся через минуту.<br><button class="link" id="helpInterval">Настроить повторы</button></p><p>Закладка сохраняет слово в избранном. Круглая кнопка между ответами отменяет последний свайп.</p><p>На компьютере используйте клавиши влево, вправо и пробел. Прогресс хранится только в этом браузере.</p><button class="link" id="more">Источники и частотность</button>')
+ modal('Как заниматься','<p><b>Нажмите на карточку</b>, чтобы увидеть перевод. Если в словарях нашлись подходящие сочетания, они появятся под словом. Страницы для каждого сочетания есть в разделе «Все источники». Ещё одно нажатие на карточку вернёт пример.</p><p>Во вкладке «Список» нажмите на слово, чтобы сделать его текущим. Пропущенные слова останутся в занятиях. «Знаю» убирает слово, «Не знаю» назначает повтор с выбранным интервалом. Выбор уже знакомого слова возвращает его в занятия.</p><p><b>Влево · Знаю</b><br>Слово уйдёт из занятий. Вернуть его можно в словаре.</p><p><b>Вправо · Повторить</b><br>Интервал до повтора · <b>'+intervalLabel()+'</b>. Если других слов меньше, карточка попадёт в конец очереди. Последнее слово вернётся через минуту.<br><button class="link" id="helpInterval">Настроить повторы</button></p><p>Закладка сохраняет слово в избранном. Круглая кнопка между ответами отменяет последний свайп.</p><p>На компьютере используйте клавиши влево, вправо и пробел. Прогресс хранится в этом браузере. Чтобы перенести его, откройте «Прогресс» и нажмите «Экспорт». На другом устройстве выберите «Импорт».</p><button class="link" id="more">Источники и частотность</button>')
  $('helpInterval').onclick=intervalSettings
  $('more').onclick=info
 }
@@ -264,12 +266,77 @@ document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{
  filter=b.dataset.filter
  document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));list()
 })
+function downloadProgress(){
+ try{
+  day()
+  const file=new Blob([exportProgress(state,cards,lex)],{type:'application/json'})
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(file)
+  a.download='huz-'+new Date().toISOString().slice(0,10)+'.json'
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ }catch{toast('Не удалось создать файл прогресса')}
+}
+async function previewProgress(file){
+ if(!file)return
+ let next
+ try{
+  if(file.size>2*1024*1024)throw new Error('File too large')
+  next=importProgress(await file.text(),cards,lex)
+ }catch{
+  modal('Импорт не выполнен','<p>Выберите файл JSON, сохранённый через «Экспорт» в Һүҙ. Файл повреждён или не подходит к этой версии колоды. Ваш прогресс сохранён без изменений.</p>')
+  return
+ }
+ if(page!=='stats')return
+ const summary=s=>'<div class="summary"><span>Знаю <b>'+(cards.length-s.queue.length)+'</b></span><span>Повторить <b>'+s.review.length+'</b></span><span>Избранное <b>'+s.saved.length+'</b></span></div>'
+ modal('Заменить прогресс?',
+  '<h3>На устройстве</h3>'+summary(state)+'<h3>В файле</h3>'+summary(next)+
+  '<p>Занятия продолжатся '+(next.queue.length?'со слова «<b lang="ba">'+escapeText(next.queue[0])+'</b>».':'с завершённой колодой.')+
+  ' Импорт заменит текущую очередь, отметки, избранное, цель и интервал повторов.</p>'+
+  '<button class="link" id="keepCopy">Скачать текущий прогресс</button>'+
+  '<p id="restoreError" role="alert" hidden>Браузер не смог сохранить данные. Проверьте свободное место и доступ к хранилищу.</p>'+
+  '<button class="primary" id="restore">Заменить прогресс</button><button class="link" id="cancelRestore">Отмена</button>')
+ $('keepCopy').onclick=downloadProgress
+ $('cancelRestore').onclick=()=>dialog.close()
+ $('restore').onclick=()=>{
+  if(next.day!==today()){next.count=0;next.day=today()}
+  try{localStorage.setItem(db,JSON.stringify(next))}
+  catch{$('restoreError').hidden=false;return}
+  state=next
+  dialog.close()
+  stats()
+  toast('Прогресс восстановлен')
+ }
+}
+function transferPanel(){
+ return '<div class="panel transfer"><strong>Перенос прогресса</strong>'+
+  '<p>Сохраните занятия в файл и откройте его на другом устройстве или в другом браузере.</p>'+
+  '<div class="actions"><button id="exportProgress">'+icon('download')+'Экспорт</button>'+
+  '<button id="importProgress">'+icon('upload')+'Импорт</button></div>'+
+  '<input type="file" id="backupFile" accept=".json,application/json" hidden></div>'
+}
+function bindTransfer(){
+ const input=$('backupFile')
+ $('exportProgress').onclick=downloadProgress
+ $('importProgress').onclick=()=>input.click()
+ input.onchange=()=>{
+  const file=input.files[0]
+  input.value=''
+  previewProgress(file)
+ }
+}
 function stats(){
  day()
  const known=cards.length-state.queue.length
  $('stats').innerHTML='<h1>Прогресс</h1><div class="panel">Сегодня<br><b>'+state.count+' из '+state.goal+'</b><div class="track"><div style="width:'+Math.min(100,100*state.count/state.goal)+'%"></div></div><button class="link" id="edit">Изменить цель</button></div>'+
  '<button class="panel intervalPanel" id="editInterval"><span class="intervalIcon">'+icon('repeat')+'</span><span>Интервал повторов<br><b>'+intervalLabel()+'</b></span><span class="changeInterval">Изменить</span></button>'+
- '<div class="panel">Знаю<br><b>'+known+' из '+cards.length+'</b><div class="track"><div style="width:'+100*known/cards.length+'%"></div></div><p>Осталось в занятиях · '+state.queue.length+'<br>В избранном · '+state.saved.length+'</p></div><button class="link" id="details">Источники и частотность</button><button class="primary" id="resume">К карточкам</button>'
+ '<div class="panel">Знаю<br><b>'+known+' из '+cards.length+'</b><div class="track"><div style="width:'+100*known/cards.length+'%"></div></div><p>Осталось в занятиях · '+state.queue.length+'<br>В избранном · '+state.saved.length+'</p></div>'+transferPanel()+
+ '<div class="offline"><strong role="status" id="offlineStatus"></strong><small>Для открытия книг по ссылкам нужен интернет.</small></div>'+
+ '<button class="link" id="details">Источники и частотность</button><button class="primary" id="resume">К карточкам</button>'
+ bindTransfer()
+ offlineStatus(offlineMessage,offlineReady)
  $('editInterval').onclick=intervalSettings
  $('edit').onclick=goal;$('details').onclick=info;$('resume').onclick=()=>show('study')
 }
@@ -288,7 +355,7 @@ function show(next){
  window.scrollTo(0,0)
 }
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>show(b.dataset.page))
-document.onvisibilitychange=()=>{if(!document.hidden&&state){progress();if(page==='stats')stats()}}
+document.onvisibilitychange=()=>{if(!document.hidden&&state&&state.day!==today()){progress();if(page==='stats')stats()}}
 // Fixed-height window keeps the study list light even on a phone.
 const viewport=$('viewport'),rows=$('rows'),position=$('position')
 let remaining,reviews,rowHeight,startRow,endRow,frame
@@ -418,3 +485,32 @@ async function start(){
  render()
 }
 start().catch(()=>{$('study').innerHTML='<p>Не удалось загрузить слова. Обновите страницу.</p>'})
+
+let offlineMessage='Подготовка к работе без интернета…',offlineReady=false
+function offlineStatus(text,ok=false){
+ offlineMessage=text
+ offlineReady=ok
+ const label=$('offlineStatus')
+ if(!label)return
+ label.textContent=text
+ label.classList.toggle('ready',ok)
+}
+async function setUpOffline(){
+ if(!window.navigator?.serviceWorker){
+  offlineStatus('Этот браузер не поддерживает работу без интернета')
+  return
+ }
+ const failed=()=>offlineStatus('Офлайн-копия не готова. Обновите страницу при подключении к интернету.')
+ try{
+  const service=navigator.serviceWorker
+  const reg=await service.register('./sw.js',{scope:'./',updateViaCache:'none'})
+  const worker=reg.installing
+  if(worker)worker.addEventListener('statechange',()=>{
+   if(worker.state==='redundant'&&!reg.active)failed()
+  })
+  if(!worker&&!reg.active&&!reg.waiting){failed();return}
+  await service.ready
+  offlineStatus('Карточки и словарь доступны без интернета',true)
+ }catch{failed()}
+}
+setUpOffline()
