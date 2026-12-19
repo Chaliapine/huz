@@ -2,7 +2,7 @@
 // asset requires bumping the cache revision before publishing.
 const root=new URL(self.registration.scope)
 const prefix='huz-offline:'+root.pathname+':'
-const cacheName=prefix+'v1'
+const cacheName=prefix+'v2'
 const files=['./','manifest.webmanifest','style.css','app.js','queue.js','gestures.js',
  'backup.js','cards.json','lex.json','books.json','phrases.json','icon.png','icon-512.png','logo.svg','ural.svg']
 const assets=new Set(files.map(path=>new URL(path,root).href))
@@ -31,10 +31,6 @@ self.addEventListener('fetch',event=>{
  const key=home?root.href:url.href
  if(!assets.has(key))return
  event.respondWith((async()=>{
-  // Respect login redirects and server errors on the original private host.
-  if(home&&root.hostname.endsWith('.chatgpt.site')){
-   try{return await fetch(request)}catch{}
-  }
   const cache=await caches.open(cacheName)
   return await cache.match(key)||fetch(request)
  })())

@@ -39,11 +39,11 @@ function boot(scope,missing){
  return {get,run}
 }
 async function test(){
- const scope='https://example.org/huz/'
- const priv=boot('https://private.chatgpt.site/')
+ const scope='https://chaliapine.github.io/huz/'
+ const local=boot('http://localhost:7777/')
  const app=boot(scope)
- await priv.run('install')
- await priv.run('activate')
+ await local.run('install')
+ await local.run('activate')
  store.set('huz-offline:/huz/:old',new Map())
  const failed=boot(scope,'cards.json')
  await assert.rejects(failed.run('install'),/Missing asset/)
@@ -52,7 +52,7 @@ async function test(){
  await app.run('activate')
  assert(!store.has('huz-offline:/huz/:old'))
  assert(store.has('other-app'))
- for(const {get} of [app,priv]){
+ for(const {get} of [app,local]){
   for(const path of ['./','index.html','./?source=home','index.html?v=1']){
    assert.deepEqual(await get(path,'navigate'),fs.readFileSync(dir+'index.html'))
   }
