@@ -42,6 +42,8 @@ function boot(storage){
  return {el:element,run:code=>vm.runInContext(code,ctx)}
 }
 const wait=()=>new Promise(r=>setTimeout(r,15))
+const factIds=require('./docs/facts.json').items.map(f=>f.id)
+const factCount=factIds.length
 async function test(){
  const storage={getItem(){return this.data},setItem(k,data){this.data=data}}
  const {el,run}=boot(storage)
@@ -302,7 +304,11 @@ async function test(){
  const first=run('activeId()')
  el('later').onclick()
  await wait()
- assert.equal(run('state.facts.queue.filter(id=>inTopics(id,state.facts.topics)).at(-1)'),first)
+ function checkRepeat(visible,id){
+  const gap=visible.indexOf(id)
+  assert(gap>=Math.min(20,visible.length-1)&&gap<=Math.min(50,visible.length-1))
+ }
+ checkRepeat(run('state.facts.queue.filter(id=>inTopics(id,state.facts.topics))'),first)
  assert.equal(run("state.facts.queue.filter(id=>!inTopics(id,state.facts.topics)).join()"),hidden)
  const resumed=boot(storage)
  await wait()
@@ -317,6 +323,25 @@ async function test(){
  const backup=resumed.run('exportProgress(state,cards,lex)')
  const restore=data=>resumed.run('importProgress('+JSON.stringify(JSON.stringify(data))+',cards,lex)')
  assert.equal(restore(JSON.parse(backup)).facts.saved[0],'kurai')
+ // Import a completed original deck. Only the new facts should appear,
+ // including after undoing the last swipe or reloading local storage.
+ const old=JSON.parse(backup)
+ const originalIds=factIds.slice(0,51)
+ const additions=factIds.slice(51)
+ const previous=old.progress.facts
+ Object.assign(previous,{ids:originalIds,topics:[],queue:[],review:[],due:0,
+  undo:{queue:['kurai'],review:['kurai'],due:0,count:1,day:previous.day}})
+ const restored=restore(old).facts
+ assert.deepEqual([...restored.queue],additions)
+ assert.deepEqual([...restored.undo.queue],['kurai',...additions])
+ assert.deepEqual([...restored.saved],['kurai'])
+ const oldStore={...storage,data:JSON.stringify(old.progress)}
+ const upgraded=boot(oldStore)
+ await wait()
+ assert.deepEqual([...upgraded.run('state.facts.queue')],additions)
+ upgraded.el('undo').onclick()
+ assert.deepEqual([...upgraded.run('state.facts.queue')],['kurai',...additions])
+ assert.deepEqual([...upgraded.run('state.facts.review')],['kurai'])
  for(const mutate of [s=>s.topics.push('bogus'),s=>s.queue.push(s.queue[0]),s=>s.saved.push('bad'),s=>s.undo.review.push('bad')]){
   const data=JSON.parse(backup)
   mutate(data.progress.facts)
@@ -349,15 +374,15 @@ async function test(){
  const wordOrder=query('state.queue.join()')
  query("show('browse')")
  ui('factsTab').onclick()
- assert.equal(ui('position').max,51)
+ assert.equal(ui('position').max,factCount)
  assert.equal(factRow(0)['aria-current'],'true')
  assert.match(factRow(0).innerHTML,/Текущий/)
  assert.match(factRow(0).innerHTML,/Культура и искусство/)
- ui('position').value=51
+ ui('position').value=factCount
  ui('position').oninput()
  ui('position').onchange()
- assert.equal(ui('ordinal').textContent,'51 / 51')
- assert(factRow(50))
+ assert.equal(ui('ordinal').textContent,`${factCount} / ${factCount}`)
+ assert(factRow(factCount-1))
  ui('locate').onclick()
  assert(factRow(0))
  factAction(0,'known')
@@ -374,23 +399,23 @@ async function test(){
  assert.equal(ui('position').max,1)
  assert.match(factRow(0).innerHTML,/Дуҫтарыбыҙҙың/)
  ui('locate').onclick()
- assert.equal(ui('position').max,51)
+ assert.equal(ui('position').max,factCount)
  factAction(3,'known')
  factAction(3,'open')
  assert.equal(query('page'),'study')
  assert.equal(query('activeId()'),'paris')
  assert.equal(query('state.facts.count'),0)
- assert.equal(query('state.facts.queue.length'),51)
+ assert.equal(query('state.facts.queue.length'),factCount)
  assert.equal(query('state.queue.join()'),wordOrder)
  const reloaded=boot(factStore)
  await wait()
  assert.equal(reloaded.run('activeId()'),'paris')
  assert(reloaded.run('state.facts.review.includes("kurai")'))
- // List edits in a short selection use the visible queue and keep hidden facts.
+ // List edits in a topic selection use the visible queue and keep hidden facts.
  query("selectTopics(['language']);show('browse')")
  const otherTopics=query("state.facts.queue.filter(id=>!inTopics(id,['language'])).join()")
  factAction(2,'review')
- assert.equal(query("state.facts.queue.filter(id=>inTopics(id,['language'])).at(-1)"),'friends')
+ checkRepeat(query("state.facts.queue.filter(id=>inTopics(id,['language']))"),'friends')
  factAction(2,'open')
  assert.equal(query('activeId()'),'friends')
  assert.equal(query("state.facts.queue.filter(id=>!inTopics(id,['language'])).join()"),otherTopics)
@@ -398,7 +423,7 @@ async function test(){
  factAction(1,'open')
  assert.equal(query('activeId()'),'reef')
  assert.equal(query("state.facts.topics.join()"),'language,nature')
- assert.equal(query('new Set(state.facts.queue).size'),51)
+ assert.equal(query('new Set(state.facts.queue).size'),factCount)
  query("show('browse')")
  ui('wordsTab').onclick()
  assert.equal(ui('position').max,cards.length)

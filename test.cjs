@@ -244,7 +244,14 @@ console.log('Bilingual phrases and page references OK')
 
 const facts=require('./docs/facts.json')
 assert.equal(Object.keys(facts.topics).length,12)
-assert(facts.items.length>=51)
+assert(facts.items.length>=264&&facts.items.length<=2000)
+for(const field of ['q','title','ba','ru']){
+ const values=facts.items.map(f=>f[field].trim().normalize('NFC').toLowerCase())
+ assert.equal(new Set(values).size,values.length,'Duplicate fact '+field)
+}
+const citations=new Set(facts.items.flatMap(f=>f.sources))
+assert.deepEqual(citations,new Set(Object.keys(facts.sources)))
+assert.equal(new Set(Object.values(facts.sources).map(([,url])=>url)).size,citations.size)
 assert.equal(new Set(facts.items.map(f=>f.id)).size,facts.items.length)
 assert.equal(new Set(facts.items.map(f=>f.topic)).size,12)
 for(const [i,f] of facts.items.entries()){
@@ -252,10 +259,17 @@ for(const [i,f] of facts.items.entries()){
  assert(Object.hasOwn(facts.topics,f.topic))
  assert.notEqual(f.topic,facts.items[i-1]?.topic)
  assert(f.q.endsWith('?')&&f.title.endsWith('?')&&f.ba.length>100&&f.ru.length>100,f.id)
- assert(f.sources.length>0)
+ for(const text of [f.ba,f.ru]){
+  const paragraphs=text.split('\n\n')
+  assert.equal(paragraphs.length,2,f.id)
+  assert(paragraphs.every(part=>part.trim()&&!part.includes('\n')),f.id)
+  assert.match(text,/^[^*]*\*\*[^*\n]+\*\*[^*]*$/,f.id)
+ }
+ assert(f.sources.length>0&&new Set(f.sources).size===f.sources.length)
  for(const key of f.sources){
   const [name,url]=facts.sources[key]
   assert(name.length>5)
+  if(/^\d+$/.test(key))assert.equal(url,'https://bashenc.online/ru/articles/'+key+'/')
   assert.match(url,/^https:\/\/(bashenc\.online\/ru\/articles\/\d+\/|www\.unesco\.org\/en\/[a-z\/-]+)$/)
  }
 }
