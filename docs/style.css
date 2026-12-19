@@ -229,3 +229,60 @@ main{padding:clamp(12px,2.4svh,24px) 0 calc(82px + env(safe-area-inset-bottom))}
 .offline small{display:block;color:var(--text);margin-top:3px;font-size:.86rem}
 #offlineStatus.ready{color:#087957}
 #offlineStatus.ready:before{content:"";display:inline-block;background:currentColor;width:8px;height:8px;border-radius:50%;margin-right:8px}
+
+/* The deck switch shares the header with the logo on narrow screens. */
+#decks{display:flex;flex:none;gap:3px;padding:4px;width:min(100%,304px);margin:0 auto 20px;background:#e1eaf9;border-radius:16px}
+#decks button{flex:1;min-height:38px;border-radius:12px;font-size:.96rem;color:#4a6080}
+#decks [aria-pressed=true]{color:var(--blue);background:white;box-shadow:0 2px 6px #19336318}
+#topics{font-size:.9rem;color:var(--blue);gap:6px;min-height:34px}
+#topics svg{width:18px}
+#factTopic{font-size:.87rem;font-weight:650;color:#2354b8;background:#edf4ff;padding:7px 12px;border-radius:16px}
+.factCard .face,.factCard #front{align-items:flex-start;text-align:left;padding:8px 6.5%}
+.factCard #word,.factCard #translation{font-size:clamp(1.3rem,6.35cqw,1.98rem);line-height:1.16;letter-spacing:-.025em;text-align:left;max-width:90%;text-wrap:balance}
+.factCard #definition,.factCard #original{margin:14px 0 0;max-width:none;font-size:clamp(1rem,4.6cqw,1.19rem);line-height:1.47;color:var(--text);text-wrap:pretty}
+.factCard .scene{height:clamp(58px,10svh,118px)}
+.factCard #refs{justify-items:start;text-wrap:pretty;margin-top:12px;gap:0}
+.factCard #refs a,.factLinks a{display:flex;align-items:center;gap:8px;font-size:.86rem;line-height:1.4;padding:7px 0}
+.factCard #refs svg,.factLinks svg{width:17px;height:17px}
+#topicList label{display:flex;align-items:center;gap:12px;min-height:44px;border-bottom:1px solid var(--line);cursor:pointer}
+#topicList input{width:20px;height:20px;flex-shrink:0;margin:0;accent-color:var(--blue)}
+#topicList small{margin-left:auto;color:var(--muted)}
+#applyTopics{position:sticky;bottom:0;box-shadow:0 0 0 7px white}
+#factRows{padding:6px 18px}
+#factRows .entry:last-child{border:0}
+#factRows strong{font-size:1.07rem;margin:3px 0}
+@media(min-width:681px){
+ main:has(#decks:not([hidden])){padding-top:clamp(12px,2.4vh,30px)}
+ #card.factCard{min-height:clamp(440px,54svh,570px)}
+}
+@media(max-width:680px){
+ #decks{position:absolute;top:calc(8px + env(safe-area-inset-top));left:53%;transform:translateX(-50%);background:#edf3fd;width:min(47%,204px);margin:0}
+ #decks button{min-height:36px;font-size:.9rem}
+ .factCard #refs a{font-size:.81rem}
+ .factCard #definition,.factCard #original{margin-top:12px}
+ #factTopic{font-size:.8rem}
+}
+@media(max-width:360px){
+ .top{padding:0 10px}
+ .brand{gap:4px;font-size:1.25rem}
+ #decks button{font-size:.83rem}
+ .goal b{font-size:.93rem;gap:4px}
+ #topics{font-size:.82rem}
+}
+@media(max-height:740px){
+ .factCard .scene{height:50px}
+ .factCard #definition,.factCard #original{font-size:1rem;line-height:1.4}
+}
+@media(max-width:680px) and (max-height:820px){
+ .factCard .scene{height:clamp(36px,calc(28svh - 150px),78px)}
+ .factCard .face,.factCard #front{padding:4px 5.5%}
+ .factCard #refs{margin-top:7px}
+ .factCard #definition,.factCard #original{margin-top:10px;font-size:1rem;line-height:1.43}
+}
+@media(max-width:680px) and (max-height:710px){
+ .factCard .scene{display:none}
+ .factCard .face,.factCard #front{padding-bottom:14px}
+ .factCard #word,.factCard #translation{font-size:1.23rem}
+ .factCard #definition,.factCard #original{line-height:1.36}
+ .factCard #refs a{padding:5px 0}
+}

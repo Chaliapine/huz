@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="ru"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f2f6fd"><title>Һүҙ — Башкирские слова</title>
+<meta name="theme-color" content="#f2f6fd"><title>Һүҙ — Башкирские слова и факты</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="logo.svg"><link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="style.css"><script defer src="queue.js"></script><script defer src="gestures.js"></script><script defer src="backup.js"></script><script defer src="app.js"></script></head>
+<link rel="stylesheet" href="style.css"><script defer src="queue.js"></script><script defer src="gestures.js"></script><script defer src="backup.js"></script><script defer src="facts.js"></script><script defer src="app.js"></script></head>
 <body>
 <header><div class="top">
 <button class="brand" data-page="study"><img src="logo.svg" width="40" height="40" alt="">Һүҙ</button>
@@ -11,11 +11,15 @@
 <button id="help" class="round" aria-label="Как заниматься"><i data-icon="help"></i></button>
 </div></header>
 <main>
+<div id="decks" role="group" aria-label="Колода">
+<button id="wordsTab" aria-pressed="true">Слова</button>
+<button id="factsTab" aria-pressed="false">Факты</button>
+</div>
 <section id="study">
-<div class="goal"><div class="flex"><b><i data-icon="flame"></i>Сегодня</b><button id="goal" title="Изменить цель"></button></div><div class="track"><div id="fill"></div></div></div>
+<div class="goal"><div class="flex"><b><i data-icon="flame"></i>Сегодня</b><button id="topics" hidden aria-haspopup="dialog"><i data-icon="sliders"></i><span id="topicCount">Темы</span></button><button id="goal" title="Изменить цель"></button></div><div class="track"><div id="fill"></div></div></div>
 <div class="deck">
 <div id="card">
-<div class="meta flex"><button id="freq" aria-label="Подробнее о частотности"></button><button id="mark" aria-label="Добавить в избранное"><i data-icon="mark"></i></button></div>
+<div class="meta flex"><button id="freq" aria-label="Подробнее о частотности"></button><span id="factTopic" hidden></span><button id="mark" aria-label="Добавить в избранное"><i data-icon="mark"></i></button></div>
 <span id="feedback" aria-hidden="true" hidden></span>
 <div class="turn">
 <div id="front" class="face"><button class="word" lang="ba" id="word" aria-label="Показать перевод"></button><span class="caption" id="explanationLabel" lang="ba">Аңлатма</span><p class="definition" lang="ba" id="definition"></p>
@@ -37,6 +41,11 @@
 <p class="browseHint">Нажмите на слово, чтобы продолжить с него</p>
 <div class="jump"><input id="position" type="range" min="1" value="1" step="1" aria-label="Быстрая прокрутка по номеру слова"><output id="ordinal" for="position"></output></div>
 <div id="viewport" tabindex="0" role="region" aria-label="Слова по частотности"><div id="rows" role="list"></div></div>
+</section>
+<section id="factBrowse" hidden>
+<h1>Факты</h1>
+<div class="tabs"><button id="allFacts">Все темы</button><button id="savedFacts">Избранное</button></div>
+<div class="panel" id="factRows"></div>
 </section>
 <section id="dict" hidden><h1>Словарь</h1><input type="search" id="search" placeholder="Поиск на башкирском или русском" aria-label="Поиск"><div class="tabs"><button class="active" data-filter="all">Все</button><button data-filter="deck">Карточки</button><button data-filter="saved">Избранное</button></div><p id="total" aria-live="polite"></p><div id="results"></div></section>
 <section id="stats" hidden></section>

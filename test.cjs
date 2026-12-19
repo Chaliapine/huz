@@ -241,3 +241,22 @@ assert.deepEqual(phrases['ара-тирә'],[
 ])
 assert(phrases['китап'].some(([ba,ru])=>ba==='китап уҡыу'&&ru==='читать книгу'))
 console.log('Bilingual phrases and page references OK')
+
+const facts=require('./docs/facts.json')
+assert.equal(Object.keys(facts.topics).length,12)
+assert(facts.items.length>=51)
+assert.equal(new Set(facts.items.map(f=>f.id)).size,facts.items.length)
+assert.equal(new Set(facts.items.map(f=>f.topic)).size,12)
+for(const [i,f] of facts.items.entries()){
+ assert.match(f.id,/^[a-z0-9-]+$/)
+ assert(Object.hasOwn(facts.topics,f.topic))
+ assert.notEqual(f.topic,facts.items[i-1]?.topic)
+ assert(f.q.endsWith('?')&&f.title.endsWith('?')&&f.ba.length>100&&f.ru.length>100,f.id)
+ assert(f.sources.length>0)
+ for(const key of f.sources){
+  const [name,url]=facts.sources[key]
+  assert(name.length>5)
+  assert.match(url,/^https:\/\/(bashenc\.online\/ru\/articles\/\d+\/|www\.unesco\.org\/en\/[a-z\/-]+)$/)
+ }
+}
+console.log(facts.items.length,'facts with sources OK')

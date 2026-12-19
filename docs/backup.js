@@ -9,20 +9,37 @@ function checkProgress(input,cards,lex){
   check(new Set(values).size===values.length&&values.every(w=>valid.has(w)))
   return values.slice()
  }
- function turn(s){
-  const queue=words(s.queue,deck)
+ function turn(s,valid=deck,visible=()=>true){
+  const queue=words(s.queue,valid)
   const review=words(s.review??[],new Set(queue))
   check(Number.isSafeInteger(s.count)&&s.count>=0&&s.count<1e9)
   check(typeof s.day==='string'&&new Date(s.day).toDateString()===s.day&&s.day!=='Invalid Date')
-  check(Number.isSafeInteger(s.due)&&s.due>=0&&(!s.due||queue.length===1))
+  check(Number.isSafeInteger(s.due)&&s.due>=0&&(!s.due||queue.filter(visible).length===1))
   // A last-card pause lasts at most one minute, even across device clocks.
   return {queue,review,count:s.count,day:s.day,due:Math.min(s.due,Date.now()+60000)}
  }
  check(input.deckVersion===3&&[5,10,20,30].includes(input.goal))
  check(validInterval(input.interval,cards.length-1))
  const {min,max}=input.interval
- return {...turn(input),deckVersion:3,goal:input.goal,interval:{min,max},
+ const result={...turn(input),deckVersion:3,goal:input.goal,interval:{min,max},
          saved:words(input.saved,dictionary),undo:input.undo==null?null:turn(input.undo)}
+ if(input.facts!=null){
+  const f=input.facts
+  check(typeof f.active==='boolean')
+  const ids=new Set(words(f.ids,new Set(factById.keys())))
+  const topics=words(f.topics,new Set(Object.keys(facts.topics)))
+  const visible=id=>inTopics(id,topics)
+  const additions=facts.items.map(f=>f.id).filter(id=>!ids.has(id))
+  function factTurn(t){
+   const copy=turn(t,ids,visible)
+   copy.queue.push(...additions)
+   if(copy.due&&additions.some(visible))copy.due=0
+   return copy
+  }
+  result.facts={...factTurn(f),ids:[...ids,...additions],active:f.active,topics,
+    saved:words(f.saved,ids),undo:f.undo==null?null:factTurn(f.undo)}
+ }
+ return result
 }
 function exportProgress(state,cards,lex){
  const progress=checkProgress(state,cards,lex)

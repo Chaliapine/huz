@@ -1,5 +1,6 @@
 const $=id=>document.getElementById(id)
 const shapes={
+ sliders:'<path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>',
  download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
  upload:'<path d="M12 15V3m-5 5 5-5 5 5M4 16v4h16v-4"/>',
  browse:'<path d="M9 5h12M9 12h12M9 19h12"/><path stroke-width="3" d="M3 5h.2M3 12h.2M3 19h.2"/>',
@@ -95,34 +96,38 @@ function save(){
  try{localStorage.setItem(db,JSON.stringify(state))}catch{toast('Браузер не сохраняет прогресс')}
 }
 function day(){
- if(state.day!==today()){state.count=0;state.day=today();save()}
+ for(const s of [state,state.facts]){
+  if(s&&s.day!==today()){s.count=0;s.day=today();save()}
+ }
 }
 function progress(){
  day()
- $('goal').innerHTML='<strong>'+state.count+'</strong> / '+state.goal
- $('fill').style.width=Math.min(100,state.count/state.goal*100)+'%'
+ const {count}=activeDeck()
+ $('goal').innerHTML='<strong>'+count+'</strong> / '+state.goal
+ $('fill').style.width=Math.min(100,count/state.goal*100)+'%'
 }
 function goal(){
- modal('Цель на день','<p>Сколько карточек вы хотите пройти за день? Повторы тоже учитываются.</p><div class="tabs">'+[5,10,20,30].map(n=>'<button data-goal="'+n+'" class="'+(n===state.goal?'active':'')+'">'+n+'</button>').join('')+'</div>')
+ modal('Цель на день','<p>Сколько карточек вы хотите пройти за день? Цель одна для обеих колод. Считаем занятия в каждой отдельно, включая повторы.</p><div class="tabs">'+[5,10,20,30].map(n=>'<button data-goal="'+n+'" class="'+(n===state.goal?'active':'')+'">'+n+'</button>').join('')+'</div>')
  document.querySelectorAll('[data-goal]').forEach(b=>b.onclick=()=>{state.goal=+b.dataset.goal;save();progress();if(page==='stats')stats();dialog.close()})
 }
 $('goal').onclick=goal
-function intervalLabel(){
+function intervalLabel(fact=false){
  const {min,max}=state.interval
- if(min!==max)return min+'–'+max+' слов'
+ const forms=fact?['факт','факта','фактов']:['слово','слова','слов']
+ if(min!==max)return min+'–'+max+' '+forms[2]
  const last=min%10,teens=min%100
- return min+' '+(teens>=11&&teens<=14?'слов':last===1?'слово':last>=2&&last<=4?'слова':'слов')
+ return min+' '+forms[teens>=11&&teens<=14?2:last===1?0:last>=2&&last<=4?1:2]
 }
 function intervalSettings(){
  const limit=cards.length-1
  modal('Интервал повторов',
-  '<p>Сколько других слов показать перед повтором? После каждого «Повторить» или «Не знаю» приложение выбирает случайное число в этих границах.</p>'+
+  '<p>Сколько других карточек показать перед повтором? Настройка общая для слов и фактов. Каждая колода считает свои карточки. После каждого «Повторить» или «Не знаю» приложение выбирает случайное число в этих границах.</p>'+
   '<form id="intervalForm" novalidate><div class="intervalFields">'+
   '<label>От<input id="intervalMin" type="number" min="1" max="'+limit+'" step="1" inputmode="numeric" required aria-describedby="intervalError"></label>'+
   '<label>До<input id="intervalMax" type="number" min="1" max="'+limit+'" step="1" inputmode="numeric" required aria-describedby="intervalError"></label></div>'+
   '<p id="intervalError" role="alert" hidden></p>'+
   '<button type="button" class="link" id="resetInterval">По умолчанию · '+defaultInterval.min+'–'+defaultInterval.max+'</button>'+
-  '<p class="fine">Для постоянного интервала укажите одинаковые числа. Изменения действуют для новых повторов. Если слов осталось мало, карточка вернётся в конце очереди. Если все места в интервале заняты, выберем ближайшее свободное после него.</p>'+
+  '<p class="fine">Для постоянного интервала укажите одинаковые числа. Изменения действуют для новых повторов. Если в выбранных темах или в колоде осталось мало карточек, карточка вернётся в конце очереди. Если все места в интервале заняты, выберем ближайшее свободное после него.</p>'+
   '<button type="submit" class="primary">Сохранить</button></form>')
  const low=$('intervalMin'),high=$('intervalMax'),error=$('intervalError')
  function populate({min,max}){
@@ -148,7 +153,7 @@ function intervalSettings(){
  }
 }
 function info(){
- const c=current()
+ const c=inFacts()?null:current()
  const example=page==='study'&&c?'<p><b>'+c.w+' · '+c.score+' / 1000</b><br>Башкирская форма встретилась '+c.n+' раз.'+(c.rn?' Русский перевод учтён в расчёте.':' Для этого перевода использована только башкирская частота.')+'</p>':''
  modal('О словах и частотности',example+
  '<p>В занятиях '+cards.length+' карточек. Словарь содержит '+lex.length+' слов, включая карточки. Переводы взяты из '+link('https://kaikki.org/ruwiktionary/Башкирский/index.html','русского Викисловаря через Kaikki.org')+', '+link(repo,'базы bashkort.db')+' и печатных словарей. Библиография базы bashkort.db не установлена.</p>'+
@@ -160,7 +165,7 @@ function info(){
 }
 $('help').onclick=()=>{
  if(!state)return
- modal('Как заниматься','<p><b>Нажмите на карточку</b>, чтобы увидеть перевод. Если в словарях нашлись подходящие сочетания, они появятся под словом. Страницы для каждого сочетания есть в разделе «Все источники». Ещё одно нажатие на карточку вернёт пример.</p><p>Во вкладке «Список» нажмите на слово, чтобы сделать его текущим. Пропущенные слова останутся в занятиях. «Знаю» убирает слово, «Не знаю» назначает повтор с выбранным интервалом. Выбор уже знакомого слова возвращает его в занятия.</p><p><b>Влево · Знаю</b><br>Слово уйдёт из занятий. Вернуть его можно в словаре.</p><p><b>Вправо · Повторить</b><br>Интервал до повтора · <b>'+intervalLabel()+'</b>. Если других слов меньше, карточка попадёт в конец очереди. Последнее слово вернётся через минуту.<br><button class="link" id="helpInterval">Настроить повторы</button></p><p>Закладка сохраняет слово в избранном. Круглая кнопка между ответами отменяет последний свайп.</p><p>На компьютере используйте клавиши влево, вправо и пробел. Прогресс хранится в этом браузере. Чтобы перенести его, откройте «Прогресс» и нажмите «Экспорт». На другом устройстве выберите «Импорт».</p><button class="link" id="more">Источники и частотность</button>')
+ modal('Как заниматься','<p><b>Слова и факты</b> можно изучать независимо. В «Фактах» выберите темы, читайте вопрос и ответ на башкирском. Коснитесь карточки для перевода и источников. В «Списке» можно открыть все факты, найти избранные и вернуть знакомый факт в занятия.</p><p><b>Нажмите на карточку</b>, чтобы увидеть перевод. Если в словарях нашлись подходящие сочетания, они появятся под словом. Страницы для каждого сочетания есть в разделе «Все источники». Ещё одно нажатие на карточку вернёт пример.</p><p>Во вкладке «Список» нажмите на слово, чтобы сделать его текущим. Пропущенные слова останутся в занятиях. «Знаю» убирает слово, «Не знаю» назначает повтор с выбранным интервалом. Выбор уже знакомого слова возвращает его в занятия.</p><p><b>Влево · Знаю</b><br>Карточка уйдёт из занятий. Вернуть слово можно в словаре, факт — в списке.</p><p><b>Вправо · Повторить</b><br>Интервал до повтора · <b>'+intervalLabel()+' или '+intervalLabel(true)+'</b>. Если других карточек меньше, карточка попадёт в конец очереди. Последняя карточка вернётся через минуту.<br><button class="link" id="helpInterval">Настроить повторы</button></p><p>Закладка сохраняет карточку в избранном. Круглая кнопка между ответами отменяет последний свайп.</p><p>На компьютере используйте клавиши влево, вправо и пробел. Прогресс хранится в этом браузере. Чтобы перенести его, откройте «Прогресс» и нажмите «Экспорт». На другом устройстве выберите «Импорт».</p><button class="link" id="more">Источники и частотность</button>')
  $('helpInterval').onclick=intervalSettings
  $('more').onclick=info
 }
@@ -179,39 +184,59 @@ function flip(){
  $('front').inert=turned;$('back').inert=!turned
  document.querySelector('.hint').innerHTML=icon('tap')+(turned?'Нажмите на карточку, чтобы вернуться':'Нажмите на карточку, чтобы увидеть перевод')
 }
-const current=()=>map.get(state.queue[0])
+const activeId=()=>inFacts()?firstFact():state.queue[0]
+const current=()=>inFacts()?factById.get(activeId()):map.get(activeId())
+$('wordsTab').onclick=()=>switchDeck(false)
+$('factsTab').onclick=()=>switchDeck(true)
+$('topics').onclick=()=>{if(!busy)topicDialog()}
+$('savedFacts').onclick=()=>{savedOnly=true;factList()}
+$('allFacts').onclick=()=>{savedOnly=false;factList()}
 function bookmark(){
- const saved=state.saved.includes(current().w)
+ const saved=activeDeck().saved.includes(activeId())
  $('mark').classList.toggle('on',saved)
  $('mark').setAttribute('aria-label',saved?'Убрать из избранного':'Добавить в избранное')
 }
-function toggle(w){state.saved=state.saved.includes(w)?state.saved.filter(x=>x!==w):[...state.saved,w];save()}
-$('mark').onclick=()=>{toggle(current().w);bookmark();toast(state.saved.includes(current().w)?'Добавлено в избранное':'Удалено из избранного')}
+function toggle(w,s=state){s.saved=s.saved.includes(w)?s.saved.filter(x=>x!==w):[...s.saved,w];save()}
+$('mark').onclick=()=>{if(busy||!current())return;toggle(activeId(),activeDeck());bookmark();toast(activeDeck().saved.includes(activeId())?'Добавлено в избранное':'Удалено из избранного')}
 $('freq').onclick=info
 const cancelGesture=bindCardGestures(card,()=>page==='study'&&state&&!busy&&!$('later').disabled&&!!current(),flip,choose)
+function deckButtons(){
+ $('wordsTab').setAttribute('aria-pressed',!inFacts())
+ $('factsTab').setAttribute('aria-pressed',inFacts())
+}
 function render(){
  progress()
  clearTimeout(timer)
- const c=current(),wait=state.due-Date.now(),ready=c&&wait<=0
- $('undo').disabled=!state.undo
+ const s=activeDeck(),fact=inFacts(),c=current(),wait=s.due-Date.now(),ready=c&&wait<=0
+ deckButtons()
+ $('topics').hidden=$('factTopic').hidden=!fact
+ $('topicCount').textContent=fact&&s.topics.length?'Темы · '+s.topics.length:'Все темы'
+ card.classList.toggle('factCard',fact)
+ $('freq').hidden=fact
+ $('original').lang=fact?'ru':'ba'
+ $('definition').lang=ready?'ba':'ru'
+ $('undo').disabled=!s.undo
  $('known').disabled=$('later').disabled=!ready
  const turn=card.querySelector('.turn')
  turn.style.transition='none';card.classList.remove('flipped')
  $('front').inert=false;$('back').inert=true
  card.offsetWidth;turn.style.transition=''
  card.querySelector('.meta').hidden=!ready
- $('word').hidden=$('examples').hidden=$('explanationLabel').hidden=$('exampleLabel').hidden=!ready
- $('phrases').innerHTML=ready?phraseList(c.w):''
- $('phrases').hidden=!ready||!phrases[c.w]?.length
+ $('word').hidden=!ready
+ $('examples').hidden=$('explanationLabel').hidden=$('exampleLabel').hidden=fact||!ready
+ $('phrases').innerHTML=ready&&!fact?phraseList(c.w):''
+ $('phrases').hidden=!ready||fact||!phrases[c.w]?.length
  document.querySelector('.hint').innerHTML=ready?icon('tap')+'Нажмите на карточку, чтобы увидеть перевод':''
  if(!ready){
-  $('definition').innerHTML=c?'<b>Время для паузы</b><br>Последнее слово вернётся через минуту.':'<b>Все слова пройдены!</b><br>В словаре можно вернуть слова для повторения.'
+  $('definition').innerHTML=c?'<b>Время для паузы</b><br>Последняя карточка вернётся через минуту.':fact?
+   (s.queue.length?'<b>Выбранные темы пройдены!</b><br>Выберите другие темы над карточкой.':'<b>Все факты пройдены!</b><br>В списке можно вернуть факты для повторения.'):'<b>Все слова пройдены!</b><br>В словаре можно вернуть слова для повторения.'
   if(c)timer=setTimeout(render,wait+30)
   return
  }
+ bookmark()
+ if(fact)return renderFact(c)
  $('freq').innerHTML=icon('bars')+c.score+' <span>/ 1000</span>'
  $('freq').title='Частотность · '+c.n+' вхождений'
- bookmark()
  $('word').innerHTML=c.w[0].toUpperCase()+c.w.slice(1)+icon('flip')
  $('word').style.fontSize=c.w.length>5?'clamp(1.38rem,'+Math.min(11,110/c.w.length)+'cqw,'+Math.min(3.8,38/c.w.length)+'rem)':''
  $('word').setAttribute('aria-label',c.w+' — показать перевод')
@@ -222,20 +247,22 @@ function render(){
  cardSources(c)
 }
 function choose(known){
- if(!current()||busy||state.due>Date.now())return
+ if(!current()||busy||activeDeck().due>Date.now())return
  busy=true;cancelGesture();day()
- advance(state,known,Date.now());save()
+ if(inFacts())advanceFact(known)
+ else advance(state,known,Date.now())
+ save()
  card.style.transition='';card.style.transform='translateX('+(known?-130:130)+'%) rotate('+(known?-13:13)+'deg)';card.style.opacity=0
  setTimeout(()=>{
   card.style.transition='none';card.style.transform='scale(.97)'
   render();card.offsetWidth;card.style.transition='';card.style.transform='';card.style.opacity=1
   busy=false
-  if(state.count===state.goal)toast('Цель на сегодня достигнута!')
+  if(activeDeck().count===state.goal)toast('Цель на сегодня достигнута!')
  },matchMedia('(prefers-reduced-motion: reduce)').matches?0:165)
 }
 $('known').onclick=()=>choose(true)
 $('later').onclick=()=>choose(false)
-$('undo').onclick=()=>{if(!busy){undoLast(state);save();render()}}
+$('undo').onclick=()=>{if(!busy){undoLast(activeDeck());save();render()}}
 document.onkeydown=e=>{
  if(dialog.open||page!=='study'||!state||e.repeat||e.target.closest('a,input'))return
  if(e.key==='ArrowLeft'||e.key==='ArrowRight')choose(e.key==='ArrowLeft')
@@ -290,10 +317,12 @@ async function previewProgress(file){
   return
  }
  if(page!=='stats')return
- const summary=s=>'<div class="summary"><span>Знаю <b>'+(cards.length-s.queue.length)+'</b></span><span>Повторить <b>'+s.review.length+'</b></span><span>Избранное <b>'+s.saved.length+'</b></span></div>'
+ const summary=s=>'<b>Слова</b><div class="summary"><span>Знаю <b>'+(cards.length-s.queue.length)+'</b></span><span>Повторить <b>'+s.review.length+'</b></span><span>Избранное <b>'+s.saved.length+'</b></span></div>'+
+  (s.facts?'<p>Факты · знаю '+(facts.items.length-s.facts.queue.length)+' · повторить '+s.facts.review.length+' · в избранном '+s.facts.saved.length+'</p>':'')
  modal('Заменить прогресс?',
   '<h3>На устройстве</h3>'+summary(state)+'<h3>В файле</h3>'+summary(next)+
-  '<p>Занятия продолжатся '+(next.queue.length?'со слова «<b lang="ba">'+escapeText(next.queue[0])+'</b>».':'с завершённой колодой.')+
+  (!next.facts&&state.facts?'<p>В файле нет фактов. Их текущий прогресс останется на устройстве.</p>':'')+
+  '<p>Занятия со словами продолжатся '+(next.queue.length?'со слова «<b lang="ba">'+escapeText(next.queue[0])+'</b>».':'с завершённой колодой.')+
   ' Импорт заменит текущую очередь, отметки, избранное, цель и интервал повторов.</p>'+
   '<button class="link" id="keepCopy">Скачать текущий прогресс</button>'+
   '<p id="restoreError" role="alert" hidden>Браузер не смог сохранить данные. Проверьте свободное место и доступ к хранилищу.</p>'+
@@ -301,6 +330,7 @@ async function previewProgress(file){
  $('keepCopy').onclick=downloadProgress
  $('cancelRestore').onclick=()=>dialog.close()
  $('restore').onclick=()=>{
+  if(!next.facts&&state.facts)next.facts=state.facts
   if(next.day!==today()){next.count=0;next.day=today()}
   try{localStorage.setItem(db,JSON.stringify(next))}
   catch{$('restoreError').hidden=false;return}
@@ -330,10 +360,10 @@ function bindTransfer(){
 function stats(){
  day()
  const known=cards.length-state.queue.length
- $('stats').innerHTML='<h1>Прогресс</h1><div class="panel">Сегодня<br><b>'+state.count+' из '+state.goal+'</b><div class="track"><div style="width:'+Math.min(100,100*state.count/state.goal)+'%"></div></div><button class="link" id="edit">Изменить цель</button></div>'+
- '<button class="panel intervalPanel" id="editInterval"><span class="intervalIcon">'+icon('repeat')+'</span><span>Интервал повторов<br><b>'+intervalLabel()+'</b></span><span class="changeInterval">Изменить</span></button>'+
- '<div class="panel">Знаю<br><b>'+known+' из '+cards.length+'</b><div class="track"><div style="width:'+100*known/cards.length+'%"></div></div><p>Осталось в занятиях · '+state.queue.length+'<br>В избранном · '+state.saved.length+'</p></div>'+transferPanel()+
- '<div class="offline"><strong role="status" id="offlineStatus"></strong><small>Для открытия книг по ссылкам нужен интернет.</small></div>'+
+ $('stats').innerHTML='<h1>Прогресс</h1><div class="panel">Слова · сегодня<br><b>'+state.count+' из '+state.goal+'</b><div class="track"><div style="width:'+Math.min(100,100*state.count/state.goal)+'%"></div></div><button class="link" id="edit">Изменить цель</button></div>'+
+ '<button class="panel intervalPanel" id="editInterval"><span class="intervalIcon">'+icon('repeat')+'</span><span>Повторы в обеих колодах<br><b>'+intervalLabel(inFacts())+'</b></span><span class="changeInterval">Изменить</span></button>'+
+ '<div class="panel">Слова · знаю<br><b>'+known+' из '+cards.length+'</b><div class="track"><div style="width:'+100*known/cards.length+'%"></div></div><p>Осталось в занятиях · '+state.queue.length+'<br>В избранном · '+state.saved.length+'</p></div>'+factStats()+transferPanel()+
+ '<div class="offline"><strong role="status" id="offlineStatus"></strong><small>Для открытия книг и статей по ссылкам нужен интернет.</small></div>'+
  '<button class="link" id="details">Источники и частотность</button><button class="primary" id="resume">К карточкам</button>'
  bindTransfer()
  offlineStatus(offlineMessage,offlineReady)
@@ -344,18 +374,22 @@ function show(next){
  if(!state||busy)return
  cancelGesture()
  clearTimeout(timer)
- document.body.classList.toggle('browsing',next==='browse')
+ const browseFacts=next==='browse'&&inFacts()
+ $('decks').hidden=next!=='browse'&&next!=='study'
+ document.body.classList.toggle('browsing',next==='browse'&&!browseFacts)
  page=next
- document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==page)
+ document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==(browseFacts?'factBrowse':page))
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page))
- if(page==='browse')openBrowser()
+ if(browseFacts)factList()
+ else if(page==='browse')openBrowser()
+ if(page==='browse')deckButtons()
  if(page==='study')render()
  if(page==='stats')stats()
  if(page==='dict')list()
  window.scrollTo(0,0)
 }
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>show(b.dataset.page))
-document.onvisibilitychange=()=>{if(!document.hidden&&state&&state.day!==today()){progress();if(page==='stats')stats()}}
+document.onvisibilitychange=()=>{if(!document.hidden&&state&&(state.day!==today()||state.facts&&state.facts.day!==today())){progress();if(page==='stats')stats()}}
 // Fixed-height window keeps the study list light even on a phone.
 const viewport=$('viewport'),rows=$('rows'),position=$('position')
 let remaining,reviews,rowHeight,startRow,endRow,frame
@@ -442,10 +476,10 @@ $('locate').onclick=locate
 viewport.onscroll=()=>{
  if(!frame)frame=requestAnimationFrame(()=>{
   frame=0
-  if(page==='browse')paintRows()
+  if(page==='browse'&&!inFacts())paintRows()
  })
 }
-window.addEventListener('resize',()=>{if(page==='browse')paintRows(true)})
+window.addEventListener('resize',()=>{if(page==='browse'&&!inFacts())paintRows(true)})
 rows.onclick=e=>{
  const b=e.target.closest('button[data-action]')
  if(!b)return
@@ -472,7 +506,8 @@ rows.onclick=e=>{
 
 async function start(){
  const load=name=>fetch(name+'.json').then(r=>r.json())
- ;[cards,lex,library,phrases]=await Promise.all([load('cards'),load('lex'),load('books'),load('phrases').catch(()=>({}))])
+ ;[cards,lex,library,phrases,facts]=await Promise.all([load('cards'),load('lex'),load('books'),load('phrases').catch(()=>({})),load('facts')])
+ factById=new Map(facts.items.map(f=>[f.id,f]))
  map=new Map(cards.map(c=>[c.w,c]))
  const included=new Set(lex.map(r=>r[0]))
  for(const c of cards)if(!included.has(c.w))lex.push([c.w,c.t,c.score])
@@ -482,9 +517,10 @@ async function start(){
  state.review??=[]
  if(!validInterval(state.interval,cards.length-1))state.interval={...defaultInterval}
  if(state.deckVersion!==3){upgradeQueue(state,cards);save()}
+ if(state.facts)state.facts=checkProgress(state,cards,lex).facts
  render()
 }
-start().catch(()=>{$('study').innerHTML='<p>Не удалось загрузить слова. Обновите страницу.</p>'})
+start().catch(()=>{$('study').innerHTML='<p>Не удалось загрузить карточки. Обновите страницу.</p>'})
 
 let offlineMessage='Подготовка к работе без интернета…',offlineReady=false
 function offlineStatus(text,ok=false){
